@@ -159,10 +159,13 @@ end
 
 function monthLabelPositions()
     -- Position of each month name along the top, in fractional week-column
-    -- units. The middle day of month m falls (roughly, for any year) at
-    -- day-of-year D, which lands about D/7 column units from the left edge
-    -- of week 1.
-    local month_days = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+    -- units from the left edge of week 1: the middle day of each month,
+    -- measured from Jan 1. This matches the true average month centers to
+    -- within 0.003 days over the 400-year Gregorian cycle, because the
+    -- week-1 Monday averages out to Jan 1 and February is counted at its
+    -- average length of 28.2425 days. Individual years still deviate by up
+    -- to +-3 days as the week-1 Monday wanders between Dec 29 and Jan 4.
+    local month_days = {31, 28.2425, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
     local labels = {}
     local cum = 0
     for m = 1, 12 do
