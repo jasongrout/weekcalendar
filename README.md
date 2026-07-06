@@ -102,7 +102,7 @@ cfg = {
 
 ## Grid Library Options
 
-The calendars use `gridlib.lua`, which provides two grid drawing functions (`draw_grid` with gaps between cells, and `draw_grid_rowbox` with each row as one box and dotted internal dividers). Both accept these options:
+The calendars use `gridlib.lua`, which provides one grid drawing function, `draw_grid`. Each row is drawn as a single box with dotted internal column dividers. It accepts these options:
 
 | Option | Default | Description |
 |--------|---------|-------------|

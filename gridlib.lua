@@ -2,10 +2,23 @@
 
 local gridlib = {}
 
--- Internal helper: parse common grid options with defaults
+function gridlib.pt2in(pt)
+  return pt / 72.0
+end
+
+-- Convert TeX scaled points to inches
+-- TeX dimensions are stored in scaled points (sp), where 1pt = 65536sp
+function gridlib.sp2in(sp)
+  return sp / 65536 / 72.27
+end
+
+-- Vertical offset from cell bottom to text baseline (in inches)
+local cell_content_baseline_offset = gridlib.pt2in(4)
+
+-- Internal helper: parse grid options with defaults
 local function parse_grid_options(options)
   options = options or {}
-  return {
+  local opts = {
     -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
     -- \large \Large \LARGE \huge \Huge
     label_font = options.label_font or [[\Huge\bfseries]],
@@ -16,87 +29,75 @@ local function parse_grid_options(options)
     cell_content = options.cell_content,
     content_position = options.content_position or "bottom",  -- "bottom" or "top"
     top_positioned_labels = options.top_positioned_labels,  -- array of {pos, text}; pos in fractional column units
-    divider_style = options.divider_style,  -- default set below after line_width is known
+    divider_style = options.divider_style or "dotted",
     -- Row separator options
     row_separator_interval = options.row_separator_interval or 0,  -- 0 means disabled
     row_separator_start = options.row_separator_start or 1,  -- which row to start counting from
-    row_separator_width = options.row_separator_width,  -- defaults to line_width if nil
   }
+  opts.row_separator_width = options.row_separator_width or opts.line_width
+  -- Give dividers an explicit width unless the caller's style already sets one
+  if not opts.divider_style:find("line width") then
+    opts.divider_style = string.format("%s, line width=%.1fpt", opts.divider_style, opts.line_width)
+  end
+  return opts
 end
 
 -- Internal helper: draw row labels on the left side
-local function draw_row_labels(left_labels, left_margin, cell_height, gap, box_area_height, font)
-  if left_margin <= 0 then return end
+local function draw_row_labels(left_labels, opts, cell_height, box_area_height)
+  if opts.left_margin <= 0 then return end
   for row = 1, #left_labels do
-    local x = left_margin / 2
-    local y = box_area_height - (row - 1) * (cell_height + gap) - cell_height / 2
+    local x = opts.left_margin / 2
+    local y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height / 2
     tex.print(string.format([=[\node[font=%s] at (%.4f, %.4f) {%s};]=],
-      font, x, y, left_labels[row]))
+      opts.label_font, x, y, left_labels[row]))
+  end
+end
+
+-- Internal helper: draw labels along the top at the given x positions
+-- labels: array of {x = <inches from the picture's left edge>, text = <string>}
+local function draw_top_labels(labels, opts, height)
+  if opts.header_height <= 0 then return end
+  -- Anchor on a shared baseline (rather than centering each node) so labels
+  -- with descenders don't hang lower than the rest and crowd the grid.
+  local y = height - opts.header_height + 0.38 * opts.header_height
+  for i = 1, #labels do
+    tex.print(string.format([=[\node[font=%s, anchor=base, inner sep=0pt] at (%.4f, %.4f) {%s};]=],
+      opts.label_font, labels[i].x, y, labels[i].text))
   end
 end
 
 -- Internal helper: draw horizontal separator lines between row groups
 -- Draws a line in the gap after every `interval` rows, starting from `start_row`
-local function draw_row_separators(opts, num_rows, cell_height, left_margin, row_width, box_area_height)
-  if opts.row_separator_interval <= 0 then
-    return
-  end
-
-  local sep_width = opts.row_separator_width or opts.line_width
-  local interval = opts.row_separator_interval
-  local start_row = opts.row_separator_start
+local function draw_row_separators(opts, num_rows, cell_height, row_width, box_area_height)
+  if opts.row_separator_interval <= 0 then return end
 
   -- Draw separator after rows: start_row, start_row + interval, start_row + 2*interval, ...
   -- The separator is drawn in the gap between row N and row N+1
-  for row = start_row, num_rows - 1, interval do
+  for row = opts.row_separator_start, num_rows - 1, opts.row_separator_interval do
     -- Y position is in the middle of the gap after this row
     local row_bottom = box_area_height - row * (cell_height + opts.gap)
     local sep_y = row_bottom + opts.gap / 2
 
     tex.print(string.format([=[\draw[line width=%.1fpt, line cap=rect] (%.4f, %.4f) -- (%.4f, %.4f);]=],
-      sep_width, left_margin, sep_y, left_margin + row_width, sep_y))
+      opts.row_separator_width, opts.left_margin, sep_y, opts.left_margin + row_width, sep_y))
   end
 end
 
--- Internal helper: draw column labels along the top
-local function draw_column_labels(top_labels, left_margin, cell_width, height, header_height, font, col_x_fn)
-  if header_height <= 0 then return end
-  -- Anchor on a shared baseline (rather than centering each node) so labels
-  -- with descenders don't hang lower than the rest and crowd the grid.
-  local y = height - header_height + 0.38 * header_height
-  for col = 1, #top_labels do
-    local x = col_x_fn(col, left_margin, cell_width)
-    tex.print(string.format([=[\node[font=%s, anchor=base, inner sep=0pt] at (%.4f, %.4f) {%s};]=],
-      font, x, y, top_labels[col]))
+-- Internal helper: draw one cell's content node
+local function draw_cell_content(opts, row, col, x, y, cell_height)
+  if not opts.cell_content then return end
+  local content = opts.cell_content(row, col)
+  if not content or content == "" then return end
+  local anchor, content_y
+  if opts.content_position == "top" then
+    anchor = "north west"
+    content_y = y + cell_height
+  else
+    anchor = "base west"
+    content_y = y + cell_content_baseline_offset
   end
-end
-
--- Internal helper: draw labels at arbitrary fractional column positions along the top
--- labels: array of {pos = <fractional column units from left edge of column 1>, text = <string>}
--- col_unit: width of one column unit in inches (cell width plus any inter-cell gap)
-local function draw_positioned_column_labels(labels, left_margin, col_unit, height, header_height, font)
-  if header_height <= 0 then return end
-  -- Anchor on a shared baseline (rather than centering each node) so months
-  -- with descenders don't hang lower than the rest and crowd the grid.
-  local y = height - header_height + 0.38 * header_height
-  for i = 1, #labels do
-    local x = left_margin + labels[i].pos * col_unit
-    tex.print(string.format([=[\node[font=%s, anchor=base, inner sep=0pt] at (%.4f, %.4f) {%s};]=],
-      font, x, y, labels[i].text))
-  end
-end
-
-function gridlib.pt2in(pt)
-  return pt / 72.0
-end
-
--- Vertical offset from cell bottom to text baseline (in inches)
-local cell_content_baseline_offset = gridlib.pt2in(4)
-
--- Convert TeX scaled points to inches
--- TeX dimensions are stored in scaled points (sp), where 1pt = 65536sp
-function gridlib.sp2in(sp)
-  return sp / 65536 / 72.27
+  tex.print(string.format([=[\node[anchor=%s, inner sep=2pt] at (%.4f, %.4f) {%s};]=],
+    anchor, x, content_y, content))
 end
 
 -- Read page dimensions from TeX (set by geometry package)
@@ -109,7 +110,8 @@ function gridlib.get_page_dimensions()
   return paper_width, paper_height, text_width, text_height
 end
 
--- Draw a grid using TikZ with labels along the top and left side
+-- Draw a grid using TikZ with labels along the top and left side.
+-- Each row is drawn as a single box with divider_style lines between columns.
 -- Parameters:
 --   width: total width of grid area in inches
 --   height: total height of grid area in inches
@@ -118,10 +120,14 @@ end
 --   options: table with optional settings:
 --     label_font: TeX font command for row/column labels (default: \Huge\bfseries)
 --     left_margin: width in inches for left label column (default: 1.0)
---     header_height: height in inches for top label row (default: 0.5)
---     gap: gap between boxes in inches (default: 0.04)
---     line_width: box border thickness in points (default: 0.4)
+--     header_height: height in inches for top label row (default: 0.4)
+--     gap: gap between rows in inches (default: 0.06)
+--     line_width: box border thickness in points (default: 1.2)
+--     divider_style: TikZ style for internal column dividers
+--       (default: "dotted"; "line width=<line_width>pt" is appended unless
+--       the style already sets a line width)
 --     cell_content: function(row, col) returning TeX string for cell content (default: nil)
+--     content_position: anchor cell content at the "bottom" or "top" of the cell (default: "bottom")
 --     top_positioned_labels: array of {pos, text} drawn along the top instead of top_labels;
 --       pos is in fractional column units from the left edge of column 1 (default: nil)
 --     row_separator_interval: draw horizontal line every N rows (0 to disable, default: 0)
@@ -136,156 +142,53 @@ function gridlib.draw_grid(width, height, top_labels, left_labels, options)
   local box_area_width = width - opts.left_margin
   local box_area_height = height - opts.header_height
 
-  local cell_width = (box_area_width - (num_cols - 1) * opts.gap) / num_cols
-  local cell_height = (box_area_height - (num_rows - 1) * opts.gap) / num_rows
-
-  texio.write_nl(string.format('TikZ grid - Total: %.3fin x %.3fin, Cell: %.3fin x %.3fin', width, height, cell_width, cell_height))
-
-  -- Start TikZ picture
-  tex.print([=[\noindent\begin{tikzpicture}[x=1in, y=1in]]=])
-
-  -- Draw column labels (top) - x position accounts for gap between cells
-  if opts.top_positioned_labels then
-    draw_positioned_column_labels(opts.top_positioned_labels, opts.left_margin, cell_width + opts.gap,
-      height, opts.header_height, opts.label_font)
-  else
-    draw_column_labels(top_labels, opts.left_margin, cell_width, height, opts.header_height, opts.label_font,
-      function(col, left_margin, cw)
-        return left_margin + (col - 1) * (cw + opts.gap) + cw / 2
-      end)
-  end
-
-  -- Draw row labels (left)
-  draw_row_labels(left_labels, opts.left_margin, cell_height, opts.gap, box_area_height, opts.label_font)
-
-  -- Draw grid of boxes
-  for row = 1, num_rows do
-    for col = 1, num_cols do
-      local x = opts.left_margin + (col - 1) * (cell_width + opts.gap)
-      local y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height
-      tex.print(string.format([=[\draw[line width=%.1fpt] (%.4f, %.4f) rectangle (%.4f, %.4f);]=],
-        opts.line_width, x, y, x + cell_width, y + cell_height))
-
-      -- Draw cell content if provided
-      if opts.cell_content then
-        local content = opts.cell_content(row, col)
-        if content and content ~= "" then
-          local anchor, content_y
-          if opts.content_position == "top" then
-            anchor = "north west"
-            content_y = y + cell_height
-          else
-            anchor = "base west"
-            content_y = y + cell_content_baseline_offset
-          end
-          tex.print(string.format([=[\node[anchor=%s, inner sep=2pt] at (%.4f, %.4f) {%s};]=],
-            anchor, x, content_y, content))
-        end
-      end
-    end
-  end
-
-  -- Draw row separator lines
-  draw_row_separators(opts, num_rows, cell_height, opts.left_margin, box_area_width, box_area_height)
-
-  -- Pin the bounding box to the nominal grid size so sub-point overshoot
-  -- (glyph ascenders, line caps) can't grow the picture past the text area
-  -- and spill onto a second page.
-  tex.print(string.format([=[\pgfresetboundingbox\useasboundingbox (0, 0) rectangle (%.4f, %.4f);]=],
-    width, height))
-  tex.print([=[\end{tikzpicture}]=])
-
-  return {
-    cell_width = cell_width,
-    cell_height = cell_height
-  }
-end
-
-
--- Draw a grid using TikZ with each row as a single box with dotted internal dividers
--- Parameters same as draw_grid, plus:
---   options.divider_style: TikZ style for internal dividers (default: "dashed, line width=<line_width>pt")
--- Row separator options (same as draw_grid):
---   options.row_separator_interval: draw horizontal line every N rows (0 to disable, default: 0)
---   options.row_separator_start: row to start counting from for separators (default: 1)
---   options.row_separator_width: line width for separators in points (default: line_width)
-function gridlib.draw_grid_rowbox(width, height, top_labels, left_labels, options)
-  local opts = parse_grid_options(options)
-  local divider_style = opts.divider_style or "dotted"
-  if not divider_style:find("line width") then
-    divider_style = string.format("%s, line width=%.1fpt", divider_style, opts.line_width)
-  end
-  opts.divider_style = divider_style
-
-  local num_cols = #top_labels
-  local num_rows = #left_labels
-
-  -- Calculate cell dimensions
-  local box_area_width = width - opts.left_margin
-  local box_area_height = height - opts.header_height
-
-  local row_width = box_area_width
   local cell_width = box_area_width / num_cols
   local cell_height = (box_area_height - (num_rows - 1) * opts.gap) / num_rows
 
-  texio.write_nl(string.format('TikZ rowbox grid - Total: %.3fin x %.3fin, Cell: %.3fin x %.3fin', width, height, cell_width, cell_height))
+  texio.write_nl(string.format('TikZ grid - Total: %.3fin x %.3fin, Cell: %.3fin x %.3fin',
+    width, height, cell_width, cell_height))
 
   -- Start TikZ picture
   tex.print([=[\noindent\begin{tikzpicture}[x=1in, y=1in]]=])
 
-  -- Draw column labels (top) - x position centered in cell (no gap between cells)
+  -- Draw column labels (top): either at explicit fractional-column positions,
+  -- or centered over each column
+  local labels = {}
   if opts.top_positioned_labels then
-    draw_positioned_column_labels(opts.top_positioned_labels, opts.left_margin, cell_width,
-      height, opts.header_height, opts.label_font)
+    for i, label in ipairs(opts.top_positioned_labels) do
+      labels[i] = { x = opts.left_margin + label.pos * cell_width, text = label.text }
+    end
   else
-    draw_column_labels(top_labels, opts.left_margin, cell_width, height, opts.header_height, opts.label_font,
-      function(col, left_margin, cw)
-        return left_margin + (col - 0.5) * cw
-      end)
+    for col = 1, num_cols do
+      labels[col] = { x = opts.left_margin + (col - 1) * cell_width + cell_width / 2, text = top_labels[col] }
+    end
   end
+  draw_top_labels(labels, opts, height)
 
   -- Draw row labels (left)
-  draw_row_labels(left_labels, opts.left_margin, cell_height, opts.gap, box_area_height, opts.label_font)
+  draw_row_labels(left_labels, opts, cell_height, box_area_height)
 
-  -- Draw each row as a single box with internal dotted dividers
+  -- Draw the grid, one row at a time: one rectangle for the whole row,
+  -- with internal column dividers
   for row = 1, num_rows do
-    local row_x = opts.left_margin
     local row_y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height
 
-    -- Draw the outer rectangle for the entire row
     tex.print(string.format([=[\draw[line width=%.1fpt] (%.4f, %.4f) rectangle (%.4f, %.4f);]=],
-      opts.line_width, row_x, row_y, row_x + row_width, row_y + cell_height))
+      opts.line_width, opts.left_margin, row_y, opts.left_margin + box_area_width, row_y + cell_height))
 
-    -- Draw dotted vertical dividers between columns (not at edges)
     for col = 2, num_cols do
-      local divider_x = row_x + (col - 1) * cell_width
+      local divider_x = opts.left_margin + (col - 1) * cell_width
       tex.print(string.format([=[\draw[%s] (%.4f, %.4f) -- (%.4f, %.4f);]=],
         opts.divider_style, divider_x, row_y, divider_x, row_y + cell_height))
     end
 
-    -- Draw cell content if provided
-    if opts.cell_content then
-      for col = 1, num_cols do
-        local content = opts.cell_content(row, col)
-        if content and content ~= "" then
-          local cell_x = row_x + (col - 1) * cell_width
-          local anchor, content_y
-          if opts.content_position == "top" then
-            anchor = "north west"
-            content_y = row_y + cell_height
-          else
-            anchor = "base west"
-            content_y = row_y + cell_content_baseline_offset
-          end
-          tex.print(string.format([=[\node[anchor=%s, inner sep=2pt] at (%.4f, %.4f) {%s};]=],
-            anchor, cell_x, content_y, content))
-        end
-      end
+    for col = 1, num_cols do
+      draw_cell_content(opts, row, col, opts.left_margin + (col - 1) * cell_width, row_y, cell_height)
     end
   end
 
   -- Draw row separator lines
-  draw_row_separators(opts, num_rows, cell_height, opts.left_margin, row_width, box_area_height)
+  draw_row_separators(opts, num_rows, cell_height, box_area_width, box_area_height)
 
   -- Pin the bounding box to the nominal grid size so sub-point overshoot
   -- (glyph ascenders, line caps) can't grow the picture past the text area

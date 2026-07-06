@@ -81,7 +81,7 @@ function draw_grid(start_year, start_month, start_day, num_rows)
     [[\AddToShipoutPictureFG*{\AtPageUpperLeft{\put(0,-%.4f){\makebox[\paperwidth]{%s %s}}}}]],
     cfg.margin * 72 * 0.7, c.title_font, title))
 
-  gridlib.draw_grid_rowbox(text_width - buffer, text_height - buffer, col_labels, row_labels, {
+  gridlib.draw_grid(text_width - buffer, text_height - buffer, col_labels, row_labels, {
     cell_content = cell_content,
     label_font   = c.label_font,
     left_margin  = 0,
