@@ -21,11 +21,6 @@
 % \newfontfamily\datefont{BellCentennialStd-BdListing.otf}[BoldFont=BellCentennialStd-BdListing.otf]   \def\datefontname{Bell bold}
 
 
-% Font preview: weeks to shift per row so a top-left crop cycles months.
-% 0 = real calendar. 4 ~ 1 month/row. 8 ~ 2 months/row.
-\directlua{preview_shift = 0}
-
-
 % Heading font for grid labels (years and week numbers).
 % Uncomment one pair (font + name) to try it.
 % \newfontfamily\headingfont{DejaVuSans.ttf}[BoldFont=DejaVuSans-Bold.ttf]   \def\headingfontname{DejaVu Sans}
@@ -63,10 +58,13 @@ cfg = {
   paper_height = 36,       -- inches
   margin = .8,             -- inches
   print_dates = true,      -- should dates be printed in every square?
-  start = 2025,            -- year of first row
-  years = 25,              -- how many years
+  start_year = 2025,       -- year of first row
+  num_years = 25,          -- how many years (rows)
   month_labels = true,     -- true: month names across the top; false: week numbers
 
+  -- Font preview: weeks to shift per row so a top-left crop cycles months.
+  -- 0 = real calendar. 4 ~ 1 month/row. 8 ~ 2 months/row.
+  preview_shift = 0,
 
   -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
   -- \large \Large \LARGE \huge \Huge
@@ -94,7 +92,7 @@ cfg = {
 local gridlib = require("gridlib")
 local datelib = require("datelib")
 
-function monthLabelPositions()
+local function month_label_positions()
     -- Position of each month name along the top, in fractional week-column
     -- units from the left edge of week 1: the middle day of each month,
     -- measured from Jan 1. This matches the true average month centers to
@@ -115,20 +113,16 @@ function monthLabelPositions()
     return labels
 end
 
-function draw_grid()
+function make_calendar()
   local c = cfg -- shorthand
-
-  -- Generate labels
-  local top_labels = gridlib.number_range(1, 52)
-  local left_labels = gridlib.number_range(c.start, c.years)
 
   -- Cell content function for dates
   local function cell_content(row, col)
     if c.print_dates then
-      local year = c.start + row - 1
+      local year = c.start_year + row - 1
 
-      if preview_shift ~= 0 then
-        col = ((col - 1 + (row - 1) * preview_shift) % 52) + 1
+      if c.preview_shift ~= 0 then
+        col = ((col - 1 + (row - 1) * c.preview_shift) % 52) + 1
       end
 
       local date_text = datelib.format_week_range(datelib.iso_week_start(year, col))
@@ -140,24 +134,21 @@ function draw_grid()
     return ""
   end
 
-  -- Get grid dimensions from TeX (set by geometry package)
-  local paper_width, paper_height, text_width, text_height = gridlib.get_page_dimensions()
-  local buffer = gridlib.pt2in(2)
-
-  local row_sep_start = 5 - c.start % 5  -- separator above first year divisible by 5
-  gridlib.draw_grid(text_width - buffer, text_height - buffer, top_labels, left_labels, {
+  gridlib.draw_grid{
+    top_labels = gridlib.number_range(1, 52),
+    left_labels = gridlib.number_range(c.start_year, c.num_years),
     cell_content = cell_content,
     label_font = c.label_font,
     row_separator_interval = 5,
-    row_separator_start = row_sep_start,
-    top_positioned_labels = c.month_labels and monthLabelPositions() or nil,
-  })
+    row_separator_start = 5 - c.start_year % 5,  -- separator above first year divisible by 5
+    top_positioned_labels = c.month_labels and month_label_positions() or nil,
+  }
 
   -- Print the pdfcrop command for test printing
-  gridlib.print_crop_command("weekcalendar.pdf", paper_width, paper_height)
+  gridlib.print_crop_command()
 end
 \end{luacode*}
 
-\directlua{draw_grid()}
+\directlua{make_calendar()}
 
 \end{document}

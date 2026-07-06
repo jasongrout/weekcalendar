@@ -112,31 +112,44 @@ end
 
 -- Draw a grid using TikZ with labels along the top and left side.
 -- Each row is drawn as a single box with divider_style lines between columns.
--- Parameters:
---   width: total width of grid area in inches
---   height: total height of grid area in inches
---   top_labels: array of strings for column headers
---   left_labels: array of strings for row headers
---   options: table with optional settings:
---     label_font: TeX font command for row/column labels (default: \Huge\bfseries)
---     left_margin: width in inches for left label column (default: 1.0)
---     header_height: height in inches for top label row (default: 0.4)
---     gap: gap between rows in inches (default: 0.06)
---     line_width: box border thickness in points (default: 1.2)
---     divider_style: TikZ style for internal column dividers
---       (default: "dotted"; "line width=<line_width>pt" is appended unless
---       the style already sets a line width)
---     cell_content: function(row, col) returning TeX string for cell content (default: nil)
---     content_position: anchor cell content at the "bottom" or "top" of the cell (default: "bottom")
---     top_positioned_labels: array of {pos, text} drawn along the top instead of top_labels;
---       pos is in fractional column units from the left edge of column 1 (default: nil)
---     row_separator_interval: draw horizontal line every N rows (0 to disable, default: 0)
---     row_separator_start: row to start counting from for separators (default: 1)
---     row_separator_width: line width for separators in points (default: line_width)
-function gridlib.draw_grid(width, height, top_labels, left_labels, options)
+-- All settings are passed in a single options table:
+--   width, height: total grid size in inches
+--     (default: the text area set by the geometry package, minus a 2pt buffer)
+--   top_labels: array of strings for column headers (optional)
+--   left_labels: array of strings for row headers (optional)
+--   num_cols: number of columns (default: #top_labels)
+--   num_rows: number of rows (default: #left_labels)
+--   label_font: TeX font command for row/column labels (default: \Huge\bfseries)
+--   left_margin: width in inches for left label column (default: 1.0)
+--   header_height: height in inches for top label row (default: 0.4)
+--   gap: gap between rows in inches (default: 0.06)
+--   line_width: box border thickness in points (default: 1.2)
+--   divider_style: TikZ style for internal column dividers
+--     (default: "dotted"; "line width=<line_width>pt" is appended unless
+--     the style already sets a line width)
+--   cell_content: function(row, col) returning TeX string for cell content (default: nil)
+--   content_position: anchor cell content at the "bottom" or "top" of the cell (default: "bottom")
+--   top_positioned_labels: array of {pos, text} drawn along the top instead of top_labels;
+--     pos is in fractional column units from the left edge of column 1 (default: nil)
+--   row_separator_interval: draw horizontal line every N rows (0 to disable, default: 0)
+--   row_separator_start: row to start counting from for separators (default: 1)
+--   row_separator_width: line width for separators in points (default: line_width)
+function gridlib.draw_grid(options)
   local opts = parse_grid_options(options)
-  local num_cols = #top_labels
-  local num_rows = #left_labels
+  local top_labels = options.top_labels
+  local left_labels = options.left_labels
+  local num_cols = options.num_cols or (top_labels and #top_labels)
+  local num_rows = options.num_rows or (left_labels and #left_labels)
+  assert(num_cols, "draw_grid: num_cols or top_labels required")
+  assert(num_rows, "draw_grid: num_rows or left_labels required")
+
+  local width, height = options.width, options.height
+  if not (width and height) then
+    local _, _, text_width, text_height = gridlib.get_page_dimensions()
+    local buffer = gridlib.pt2in(2)
+    width = width or (text_width - buffer)
+    height = height or (text_height - buffer)
+  end
 
   -- Calculate cell dimensions
   local box_area_width = width - opts.left_margin
@@ -158,15 +171,17 @@ function gridlib.draw_grid(width, height, top_labels, left_labels, options)
     for i, label in ipairs(opts.top_positioned_labels) do
       labels[i] = { x = opts.left_margin + label.pos * cell_width, text = label.text }
     end
-  else
-    for col = 1, num_cols do
+  elseif top_labels then
+    for col = 1, #top_labels do
       labels[col] = { x = opts.left_margin + (col - 1) * cell_width + cell_width / 2, text = top_labels[col] }
     end
   end
   draw_top_labels(labels, opts, height)
 
   -- Draw row labels (left)
-  draw_row_labels(left_labels, opts, cell_height, box_area_height)
+  if left_labels then
+    draw_row_labels(left_labels, opts, cell_height, box_area_height)
+  end
 
   -- Draw the grid, one row at a time: one rectangle for the whole row,
   -- with internal column dividers
@@ -203,12 +218,13 @@ function gridlib.draw_grid(width, height, top_labels, left_labels, options)
   }
 end
 
--- Print pdfcrop command for extracting a test section from the PDF
+-- Print pdfcrop command for extracting a test section from the PDF.
+-- The PDF name comes from \jobname and the page size from the geometry package.
 -- Parameters:
---   pdf_name: output PDF filename (e.g., "calendar.pdf")
---   paper_width, paper_height: full page dimensions in inches
 --   test_width, test_height: size of test section to extract (default: 8.5x11)
-function gridlib.print_crop_command(pdf_name, paper_width, paper_height, test_width, test_height)
+function gridlib.print_crop_command(test_width, test_height)
+  local pdf_name = tex.jobname .. ".pdf"
+  local paper_width, paper_height = gridlib.get_page_dimensions()
   test_width = test_width or 8.5
   test_height = test_height or 11
   local crop_width = test_width * 72  -- convert to points

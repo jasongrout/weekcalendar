@@ -34,8 +34,8 @@ cfg = {
   paper_height = 36,       -- inches
   margin = .8,             -- inches
   print_dates = true,      -- show date ranges in every square
-  start = 2025,            -- year of first row
-  years = 25,              -- how many years (rows)
+  start_year = 2025,       -- year of first row
+  num_years = 25,          -- how many years (rows)
   month_labels = false,    -- true: month names across the top; false: week numbers
   date_font = [[\footnotesize\bfseries\datefont]],   -- font for dates in each box
   label_font = [[\Huge\bfseries\headingfont]],       -- font for year and header labels
@@ -102,10 +102,14 @@ cfg = {
 
 ## Grid Library Options
 
-The calendars use `gridlib.lua`, which provides one grid drawing function, `draw_grid`. Each row is drawn as a single box with dotted internal column dividers. It accepts these options:
+The calendars use `gridlib.lua`, which provides one grid drawing function, `draw_grid`. Each row is drawn as a single box with dotted internal column dividers. Everything is passed in a single options table:
 
 | Option | Default | Description |
 |--------|---------|-------------|
+| `width`, `height` | text area − 2pt | Total grid size in inches |
+| `top_labels` | nil | Array of strings for column headers |
+| `left_labels` | nil | Array of strings for row headers |
+| `num_cols`, `num_rows` | `#top_labels`, `#left_labels` | Grid dimensions (needed only without labels) |
 | `label_font` | `\Huge\bfseries` | Font for row and column labels |
 | `left_margin` | 1.0 | Width in inches for left label column |
 | `header_height` | 0.4 | Height in inches for top label row |
