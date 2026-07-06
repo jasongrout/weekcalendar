@@ -135,6 +135,7 @@ end
 --   row_separator_start: row to start counting from for separators (default: 1)
 --   row_separator_width: line width for separators in points (default: line_width)
 function gridlib.draw_grid(options)
+  options = options or {}
   local opts = parse_grid_options(options)
   local top_labels = options.top_labels
   local left_labels = options.left_labels
@@ -220,6 +221,7 @@ end
 
 -- Print pdfcrop command for extracting a test section from the PDF.
 -- The PDF name comes from \jobname and the page size from the geometry package.
+-- Prints nothing when the page already fits within the test size.
 -- Parameters:
 --   test_width, test_height: size of test section to extract (default: 8.5x11)
 function gridlib.print_crop_command(test_width, test_height)
@@ -227,6 +229,11 @@ function gridlib.print_crop_command(test_width, test_height)
   local paper_width, paper_height = gridlib.get_page_dimensions()
   test_width = test_width or 8.5
   test_height = test_height or 11
+  if paper_width <= test_width and paper_height <= test_height then return end
+  -- Clamp the crop box to the page (e.g. a landscape letter page is
+  -- wider but shorter than a portrait test section)
+  test_width = math.min(test_width, paper_width)
+  test_height = math.min(test_height, paper_height)
   local crop_width = test_width * 72  -- convert to points
   local crop_height = test_height * 72  -- convert to points
   local total_height = paper_height * 72  -- total page height in points

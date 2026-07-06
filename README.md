@@ -136,6 +136,21 @@ The calendars use `gridlib.lua`, which provides one grid drawing function, `draw
 | `row_separator_start` | 1 | Row after which the first separator appears (the year calendars calculate this to align with years divisible by 5) |
 | `row_separator_width` | line_width | Line width for separators in points |
 
+## Tests
+
+Two regression tests run with `texlua` alone (no LaTeX build needed):
+
+```
+texlua tests/gridlib_test.lua    # drawn TikZ output vs the committed baseline
+texlua tests/datelib_test.lua    # date helpers vs reference implementations
+```
+
+`gridlib_test.lua` captures everything `draw_grid` emits for scenarios
+covering each calendar's options and compares it byte-for-byte against
+`tests/gridlib_baseline.txt`. After an *intentional* change to the drawn
+output, regenerate the baseline with `texlua tests/gridlib_test.lua update`
+and review the baseline diff.
+
 ## Tips
 
 - Uncomment `showframe` in the geometry package options to visualize margins while adjusting layout.
