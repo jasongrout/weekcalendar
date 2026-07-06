@@ -9,23 +9,30 @@
 
 % Configuration - all settings in one place
 \begin{luacode*}
--- 12x18 works pretty well, 
---  start_year = 2025, start_month = 9, start_day = 3,  -- September 22, 2025
---  end_year = 2027,   end_month = 2,   end_day = 28,    -- February 28, 2027
-
-
+-- Other layouts that have worked well:
+--   12x18 paper: start 2025-09-22 (a Monday), through February 2027
+--   Mid-week start (transfer day): start 2025-10-15 (a Wednesday), 6 rows,
+--   then a second chained page of 6 rows
 cfg = {
   paper_width = 11,          -- inches
-  paper_height = 8.5,         -- inches
+  paper_height = 8.5,        -- inches
   margin = .5,               -- inches
   print_dates = true,        -- should dates be printed in every square?
   weeks_per_row = 6,         -- weeks shown per row
+  num_rows = 13,             -- rows of weeks to show
 
-  -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
-  -- \large \Large \LARGE \huge \Huge
+  -- Start of the first week (any weekday; each week runs 7 days from it)
+  start_year = 2026,
+  start_month = 3,
+  start_day = 23,
+
   date_font = [[\small\bfseries]],   -- dates in each box
 }
 \end{luacode*}
+
+\input{calendar-common}
+
+\begin{document}
 
 \begin{luacode*}
 local gridlib = require("gridlib")
@@ -33,71 +40,39 @@ local datelib = require("datelib")
 
 local DAY = datelib.DAY
 
--- Build a flat list of week-start timestamps, stepping 7 days from start to end
-local function build_week_list(start_date, end_date)
-  local weeks = {}
-  local t = start_date
-  while t <= end_date do
-    table.insert(weeks, t)
-    t = t + 7 * DAY
-  end
-  return weeks
-end
-
 function make_calendar(start_year, start_month, start_day, num_rows)
   local c = cfg -- shorthand
   local start_date = os.time({year=start_year, month=start_month, day=start_day})
   local total_weeks = num_rows * c.weeks_per_row
-  local end_date = start_date + (total_weeks - 1) * 7 * DAY
-  local weeks = build_week_list(start_date, end_date)
 
   texio.write_nl(string.format("Week calendar: %d weeks, %d rows of %d", total_weeks, num_rows, c.weeks_per_row))
 
-  -- Cell content function
+  -- Cell content: the date range of the week in this cell
   local function cell_content(row, col)
-    if c.print_dates then
-      local idx = (row - 1) * c.weeks_per_row + col
-      if weeks[idx] then
-        return string.format([[{%s %s}]], c.date_font, datelib.format_week_range(weeks[idx]))
-      end
-    end
-    return ""
+    local week_start = start_date + ((row - 1) * c.weeks_per_row + col - 1) * 7 * DAY
+    return string.format([[{%s %s}]], c.date_font, datelib.format_week_range(week_start))
   end
 
   gridlib.draw_grid{
     num_cols = c.weeks_per_row,
     num_rows = num_rows,
-    cell_content = cell_content,
+    cell_content = c.print_dates and cell_content or nil,
     left_margin = 0,
-    header_height = 0
+    header_height = 0,
   }
 
   gridlib.print_crop_command()
 
   -- Return the next start date for chaining pages
-  local next_start = end_date + 7 * DAY
+  local next_start = start_date + total_weeks * 7 * DAY
   local ns = os.date("*t", next_start)
   return ns.year, ns.month, ns.day
 end
 \end{luacode*}
 
-\input{calendar-common}
-
-% Start Monday
-\begin{document}
-\directlua{next_year, next_month, next_day = make_calendar(2026, 3, 23, 13)}
+\directlua{next_year, next_month, next_day = make_calendar(cfg.start_year, cfg.start_month, cfg.start_day, cfg.num_rows)}
 
 % \newpage\thispagestyle{empty}%
-% \directlua{make_calendar(next_year, next_month, next_day, 7)}
+% \directlua{make_calendar(next_year, next_month, next_day, cfg.num_rows)}
 
 \end{document}
-
-% Start Wednesday, transfer day
-% \begin{document}
-% \thispagestyle{empty}%
-% \directlua{next_year, next_month, next_day = make_calendar(2025, 10, 15, 6)}
-
-% \newpage\thispagestyle{empty}%
-% \directlua{make_calendar(next_year, next_month, next_day, 6)}
-
-% \end{document}

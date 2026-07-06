@@ -53,9 +53,9 @@ single header row can only ever be roughly aligned for all rows.
 
 `weekcalendar-6.tex` is a letter-size variant: a plain grid of consecutive
 weeks with no labels, `weeks_per_row` weeks per row, and the date range in
-each cell. The starting Monday and number of rows are passed to
-`make_calendar` at the bottom of the file, which returns the next start date
-for chaining a second page.
+each cell. The start date (any weekday — weeks run 7 days from it) and the
+number of rows are set in the `cfg` table; `make_calendar` returns the next
+start date for chaining a second page.
 
 ```
 lualatex weekcalendar-6.tex

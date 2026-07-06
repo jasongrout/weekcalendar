@@ -8,7 +8,8 @@
 
 \usepackage{fontspec}
 
-% Heading font for grid labels (years and month names), same as weekcalendar.tex
+% Heading font for grid labels (years and month names). Chosen independently
+% of the week calendar; see fonts.tex for the candidates tried there.
 \newfontfamily\headingfont{Avenir Next}[BoldFont={Avenir Next Demi Bold}]   \def\headingfontname{Avenir Next}
 
 \usepackage{luacode}
@@ -22,8 +23,6 @@ cfg = {
   start_year = 2000,       -- first year row
   num_years = 26,          -- how many years (rows)
 
-  -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
-  -- \large \Large \LARGE \huge \Huge
   label_font = [[\Huge\bfseries\headingfont]],   -- year and month labels
 }
 \end{luacode*}

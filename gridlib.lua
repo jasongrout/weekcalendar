@@ -2,6 +2,8 @@
 
 local gridlib = {}
 
+-- Convert big points (1/72 in — PostScript points, what pdfcrop and the PDF
+-- page use) to inches. TeX's own pt is 1/72.27 in; see sp2in.
 function gridlib.pt2in(pt)
   return pt / 72.0
 end
@@ -15,10 +17,13 @@ end
 -- Vertical offset from cell bottom to text baseline (in inches)
 local cell_content_baseline_offset = gridlib.pt2in(4)
 
--- Internal helper: parse grid options with defaults
+-- Internal helper: parse the draw_grid options with defaults.
+-- Every option is normalized here so draw_grid works from `opts` alone.
 local function parse_grid_options(options)
   options = options or {}
   local opts = {
+    top_labels = options.top_labels,
+    left_labels = options.left_labels,
     -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
     -- \large \Large \LARGE \huge \Huge
     label_font = options.label_font or [[\Huge\bfseries]],
@@ -39,12 +44,30 @@ local function parse_grid_options(options)
   if not opts.divider_style:find("line width") then
     opts.divider_style = string.format("%s, line width=%.1fpt", opts.divider_style, opts.line_width)
   end
+
+  -- Grid dimensions: explicit, or inferred from the label arrays
+  opts.num_cols = options.num_cols or (opts.top_labels and #opts.top_labels)
+  opts.num_rows = options.num_rows or (opts.left_labels and #opts.left_labels)
+  assert(opts.num_cols, "draw_grid: num_cols or top_labels required")
+  assert(opts.num_rows, "draw_grid: num_rows or left_labels required")
+
+  -- Grid size: explicit, or the text area set by the geometry package
+  -- minus a small buffer
+  opts.width, opts.height = options.width, options.height
+  if not (opts.width and opts.height) then
+    local _, _, text_width, text_height = gridlib.get_page_dimensions()
+    local buffer = gridlib.pt2in(2)
+    opts.width = opts.width or (text_width - buffer)
+    opts.height = opts.height or (text_height - buffer)
+  end
+
   return opts
 end
 
 -- Internal helper: draw row labels on the left side
-local function draw_row_labels(left_labels, opts, cell_height, box_area_height)
-  if opts.left_margin <= 0 then return end
+local function draw_row_labels(opts, cell_height, box_area_height)
+  local left_labels = opts.left_labels
+  if not left_labels or opts.left_margin <= 0 then return end
   for row = 1, #left_labels do
     local x = opts.left_margin / 2
     local y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height / 2
@@ -135,22 +158,9 @@ end
 --   row_separator_start: row to start counting from for separators (default: 1)
 --   row_separator_width: line width for separators in points (default: line_width)
 function gridlib.draw_grid(options)
-  options = options or {}
   local opts = parse_grid_options(options)
-  local top_labels = options.top_labels
-  local left_labels = options.left_labels
-  local num_cols = options.num_cols or (top_labels and #top_labels)
-  local num_rows = options.num_rows or (left_labels and #left_labels)
-  assert(num_cols, "draw_grid: num_cols or top_labels required")
-  assert(num_rows, "draw_grid: num_rows or left_labels required")
-
-  local width, height = options.width, options.height
-  if not (width and height) then
-    local _, _, text_width, text_height = gridlib.get_page_dimensions()
-    local buffer = gridlib.pt2in(2)
-    width = width or (text_width - buffer)
-    height = height or (text_height - buffer)
-  end
+  local num_cols, num_rows = opts.num_cols, opts.num_rows
+  local width, height = opts.width, opts.height
 
   -- Calculate cell dimensions
   local box_area_width = width - opts.left_margin
@@ -172,17 +182,15 @@ function gridlib.draw_grid(options)
     for i, label in ipairs(opts.top_positioned_labels) do
       labels[i] = { x = opts.left_margin + label.pos * cell_width, text = label.text }
     end
-  elseif top_labels then
-    for col = 1, #top_labels do
-      labels[col] = { x = opts.left_margin + (col - 1) * cell_width + cell_width / 2, text = top_labels[col] }
+  elseif opts.top_labels then
+    for col = 1, #opts.top_labels do
+      labels[col] = { x = opts.left_margin + (col - 1) * cell_width + cell_width / 2, text = opts.top_labels[col] }
     end
   end
   draw_top_labels(labels, opts, height)
 
   -- Draw row labels (left)
-  if left_labels then
-    draw_row_labels(left_labels, opts, cell_height, box_area_height)
-  end
+  draw_row_labels(opts, cell_height, box_area_height)
 
   -- Draw the grid, one row at a time: one rectangle for the whole row,
   -- with internal column dividers

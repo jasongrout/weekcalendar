@@ -22,6 +22,12 @@ datelib.month_names_short = {
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 }
 
+-- Day names, in ISO 8601 order (Monday first)
+datelib.day_names = {
+  "Monday", "Tuesday", "Wednesday", "Thursday",
+  "Friday", "Saturday", "Sunday"
+}
+
 -- Day of week for a timestamp, as ISO 8601 numbering: Mon=1 .. Sun=7
 function datelib.iso_weekday(t)
   local wday = os.date("*t", t).wday  -- 1=Sun, 2=Mon, ..., 7=Sat
@@ -64,7 +70,8 @@ function datelib.format_date_range(start_ts, end_ts)
     datelib.month_names_short[e.month], e.day)
 end
 
--- Format the Monday–Sunday week starting at the given timestamp
+-- Format the 7-day range starting at the given timestamp
+-- (the weeks need not start on a Monday)
 function datelib.format_week_range(week_start)
   return datelib.format_date_range(week_start, week_start + 6 * datelib.DAY)
 end

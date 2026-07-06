@@ -99,7 +99,7 @@ emit("E monthcalendar-like", gridlib.draw_grid{
 
 emit("F daycalendar-like", gridlib.draw_grid{
   width = 7.472, height = 9.972,
-  top_labels = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"},
+  top_labels = datelib.day_names,
   num_rows = 15,
   cell_content = content_fn,
   label_font = [[\bfseries]],

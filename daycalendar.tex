@@ -17,14 +17,17 @@ cfg = {
   start_month = 5,
   start_day = 18,
 
-  -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
-  -- \large \Large \LARGE \huge \Huge
   date_font  = [[\small\bfseries]],   -- day numbers in each cell
   month_font = [[\small\bfseries]],   -- "Jun 1"-style label on month boundaries
   label_font = [[\bfseries]],   -- day-of-week column headers
   title_font = [[\Large\bfseries]],   -- year title at top of page
 }
 \end{luacode*}
+
+\input{calendar-common}
+\usepackage{eso-pic}
+
+\begin{document}
 
 \begin{luacode*}
 local gridlib = require("gridlib")
@@ -43,7 +46,6 @@ function make_calendar(start_year, start_month, start_day, num_rows)
 
   -- Cell content: day-of-month, with "1 Mmm" on month boundaries
   local function cell_content(row, col)
-    if not c.print_dates then return "" end
     local t = start_date + ((row - 1) * 7 + (col - 1)) * DAY
     local d = os.date("*t", t)
     if d.day == 1 or (row == 1 and col == 1) then
@@ -68,12 +70,9 @@ function make_calendar(start_year, start_month, start_day, num_rows)
 
   gridlib.draw_grid{
     -- Column headers: day-of-week names (Monday first)
-    top_labels = {
-      "Monday", "Tuesday", "Wednesday", "Thursday",
-      "Friday", "Saturday", "Sunday",
-    },
+    top_labels = datelib.day_names,
     num_rows = num_rows,
-    cell_content = cell_content,
+    cell_content = c.print_dates and cell_content or nil,
     label_font   = c.label_font,
     left_margin  = 0,
     content_position = "top",
@@ -91,10 +90,6 @@ function make_calendar(start_year, start_month, start_day, num_rows)
 end
 \end{luacode*}
 
-\input{calendar-common}
-\usepackage{eso-pic}
-
-\begin{document}
 \directlua{next_year, next_month, next_day = make_calendar(cfg.start_year, cfg.start_month, cfg.start_day, cfg.num_rows)}
 
 % \newpage\thispagestyle{empty}%

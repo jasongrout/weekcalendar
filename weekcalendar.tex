@@ -21,8 +21,6 @@ cfg = {
   -- 0 = real calendar. 4 ~ 1 month/row. 8 ~ 2 months/row.
   preview_shift = 0,
 
-  -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
-  -- \large \Large \LARGE \huge \Huge
   date_font = [[\small\bfseries\datefont]],   -- dates in each box
   label_font = [[\Huge\bfseries\headingfont]],   -- year and week-number labels
 }
@@ -36,63 +34,58 @@ cfg = {
 local gridlib = require("gridlib")
 local datelib = require("datelib")
 
+local c = cfg -- shorthand
+local WEEKS = 52  -- columns; the occasional ISO week 53 is marked, not drawn
+
 local function month_label_positions()
-    -- Position of each month name along the top, in fractional week-column
-    -- units from the left edge of week 1: the middle day of each month,
-    -- measured from Jan 1. This matches the true average month centers to
-    -- within 0.003 days over the 400-year Gregorian cycle, because the
-    -- week-1 Monday averages out to Jan 1 and February is counted at its
-    -- average length of 28.2425 days. Individual years still deviate by up
-    -- to +-3 days as the week-1 Monday wanders between Dec 29 and Jan 4.
-    local month_days = {31, 28.2425, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
-    local labels = {}
-    local cum = 0
-    for m = 1, 12 do
-        labels[m] = {
-            pos = (cum + month_days[m] / 2) / 7,
-            text = datelib.month_names[m],
-        }
-        cum = cum + month_days[m]
-    end
-    return labels
+  -- Position of each month name along the top, in fractional week-column
+  -- units from the left edge of week 1: the middle day of each month,
+  -- measured from Jan 1. This matches the true average month centers to
+  -- within 0.003 days over the 400-year Gregorian cycle, because the
+  -- week-1 Monday averages out to Jan 1 and February is counted at its
+  -- average length of 28.2425 days. Individual years still deviate by up
+  -- to +-3 days as the week-1 Monday wanders between Dec 29 and Jan 4.
+  local month_days = {31, 28.2425, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+  local labels = {}
+  local cum = 0
+  for m = 1, 12 do
+    labels[m] = {
+      pos = (cum + month_days[m] / 2) / 7,
+      text = datelib.month_names[m],
+    }
+    cum = cum + month_days[m]
+  end
+  return labels
 end
 
-function make_calendar()
-  local c = cfg -- shorthand
+-- Cell content: the date range of week `col` in the year of row `row`
+local function cell_content(row, col)
+  local year = c.start_year + row - 1
 
-  -- Cell content function for dates
-  local function cell_content(row, col)
-    if c.print_dates then
-      local year = c.start_year + row - 1
-
-      if c.preview_shift ~= 0 then
-        col = ((col - 1 + (row - 1) * c.preview_shift) % 52) + 1
-      end
-
-      local date_text = datelib.format_week_range(datelib.iso_week_start(year, col))
-      if col == 52 and datelib.has_53_weeks(year) then
-        date_text = date_text .. [[\textsuperscript{*}]]
-      end
-      return string.format([[{%s %s}]], c.date_font, date_text)
-    end
-    return ""
+  local week = col
+  if c.preview_shift ~= 0 then
+    week = ((col - 1 + (row - 1) * c.preview_shift) % WEEKS) + 1
   end
 
-  gridlib.draw_grid{
-    top_labels = gridlib.number_range(1, 52),
-    left_labels = gridlib.number_range(c.start_year, c.num_years),
-    cell_content = cell_content,
-    label_font = c.label_font,
-    row_separator_interval = 5,
-    row_separator_start = 5 - c.start_year % 5,  -- separator above first year divisible by 5
-    top_positioned_labels = c.month_labels and month_label_positions() or nil,
-  }
-
-  -- Print the pdfcrop command for test printing
-  gridlib.print_crop_command()
+  local date_text = datelib.format_week_range(datelib.iso_week_start(year, week))
+  if week == WEEKS and datelib.has_53_weeks(year) then
+    date_text = date_text .. [[\textsuperscript{*}]]
+  end
+  return string.format([[{%s %s}]], c.date_font, date_text)
 end
-\end{luacode*}
 
-\directlua{make_calendar()}
+gridlib.draw_grid{
+  top_labels = gridlib.number_range(1, WEEKS),
+  left_labels = gridlib.number_range(c.start_year, c.num_years),
+  cell_content = c.print_dates and cell_content or nil,
+  label_font = c.label_font,
+  row_separator_interval = 5,
+  row_separator_start = 5 - c.start_year % 5,  -- separator above first year divisible by 5
+  top_positioned_labels = c.month_labels and month_label_positions() or nil,
+}
+
+-- Print the pdfcrop command for test printing
+gridlib.print_crop_command()
+\end{luacode*}
 
 \end{document}
