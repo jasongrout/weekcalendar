@@ -34,10 +34,11 @@ cfg = {
   paper_height = 36,       -- inches
   margin = .8,             -- inches
   print_dates = true,      -- show date ranges in every square
-  start_year = 2025,       -- year of first row
+  start_year = 2000,       -- year of first row
   num_years = 25,          -- how many years (rows)
-  month_labels = false,    -- true: month names across the top; false: week numbers
-  date_font = [[\footnotesize\bfseries\datefont]],   -- font for dates in each box
+  month_labels = true,     -- true: month names across the top; false: week numbers
+  preview_shift = 0,       -- shift weeks per row so a top-left test crop cycles months
+  date_font = [[\small\bfseries\datefont]],          -- font for dates in each box
   label_font = [[\Huge\bfseries\headingfont]],       -- font for year and header labels
 }
 ```
@@ -47,6 +48,18 @@ numbers, with each name centered over the weeks that make up that month. The
 positions are approximate: a month's middle day of year, converted to weeks.
 Actual ISO week boundaries shift by a day or two from year to year, so a
 single header row can only ever be roughly aligned for all rows.
+
+## Week Calendar (several weeks per row)
+
+`weekcalendar-6.tex` is a letter-size variant: a plain grid of consecutive
+weeks with no labels, `weeks_per_row` weeks per row, and the date range in
+each cell. The starting Monday and number of rows are passed to
+`make_calendar` at the bottom of the file, which returns the next start date
+for chaining a second page.
+
+```
+lualatex weekcalendar-6.tex
+```
 
 ## Month Calendar
 
@@ -65,8 +78,9 @@ cfg = {
   paper_width = 24,        -- inches
   paper_height = 36,       -- inches
   margin = 0.8,            -- inches
-  start_year = 2004,       -- first year row
-  num_years = 21,          -- how many years (rows)
+  start_year = 2000,       -- first year row
+  num_years = 26,          -- how many years (rows)
+  label_font = [[\Huge\bfseries\headingfont]],   -- font for year and month labels
 }
 ```
 
@@ -102,7 +116,7 @@ cfg = {
 
 ## Grid Library Options
 
-The calendars use `gridlib.lua`, which provides one grid drawing function, `draw_grid`. Each row is drawn as a single box with dotted internal column dividers. Everything is passed in a single options table:
+The calendars use `gridlib.lua`, which provides one grid drawing function, `draw_grid` (date logic — ISO weeks, date ranges, month names — lives in `datelib.lua`). Each row is drawn as a single box with dotted internal column dividers. Everything is passed in a single options table:
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -119,7 +133,7 @@ The calendars use `gridlib.lua`, which provides one grid drawing function, `draw
 | `cell_content` | nil | Function `(row, col)` returning TeX string for cell content |
 | `top_positioned_labels` | nil | Array of `{pos, text}` drawn along the top instead of the per-column labels; `pos` is in fractional column units from the left edge of column 1 |
 | `row_separator_interval` | 0 | Draw heavy line every N rows (0 to disable) |
-| `row_separator_start` | 0 | Row index where first separator appears (both calendars auto-calculate this to align with years divisible by 5) |
+| `row_separator_start` | 1 | Row after which the first separator appears (the year calendars calculate this to align with years divisible by 5) |
 | `row_separator_width` | line_width | Line width for separators in points |
 
 ## Tips
@@ -131,8 +145,10 @@ The calendars use `gridlib.lua`, which provides one grid drawing function, `draw
 # Font selection
 
 The week calendar's `date_font` and `label_font` use the `\datefont` and
-`\headingfont` families defined at the top of `weekcalendar.tex` — uncomment a
-different `\newfontfamily` line there to try another pairing.
+`\headingfont` families defined in `fonts.tex` — uncomment a different
+`\newfontfamily` line there to try another pairing. The commented-out
+eso-pic block at the bottom of `fonts.tex` overlays the active font names
+on the page, for labeling test prints.
 
 For small sizes, it is helpful to select a font that:
 
