@@ -1,0 +1,20 @@
+% calendar-common.tex: shared page setup for the calendar documents.
+% \input this after the \begin{luacode*} block that defines the cfg table
+% (it reads cfg.paper_width, cfg.paper_height, and cfg.margin).
+
+\usepackage[
+  paperwidth=\directlua{tex.print(cfg.paper_width)}in,
+  paperheight=\directlua{tex.print(cfg.paper_height)}in,
+  margin=\directlua{tex.print(cfg.margin)}in,
+% Use showframe to show the margin space
+% showframe
+]{geometry}
+
+\usepackage{tikz}
+
+% The grid is a single full-page TikZ picture; suppress paragraph
+% spacing and page decorations so nothing else affects the layout.
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\topskip}{0pt}

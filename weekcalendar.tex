@@ -73,20 +73,9 @@ cfg = {
 }
 \end{luacode*}
 
-\usepackage[
-  paperwidth=\directlua{tex.print(cfg.paper_width)}in,
-  paperheight=\directlua{tex.print(cfg.paper_height)}in,
-  margin=\directlua{tex.print(cfg.margin)}in,
-% Use showframe to show the margin space
-% showframe
-]{geometry}
-
-\usepackage{tikz}
-
-\setlength{\parindent}{0pt}
+\input{calendar-common}
 
 \begin{document}
-\thispagestyle{empty}
 
 \begin{luacode*}
 local gridlib = require("gridlib")
