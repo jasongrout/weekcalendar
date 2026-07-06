@@ -232,17 +232,4 @@ function gridlib.number_range(start, count)
   return labels
 end
 
--- Month names
-gridlib.month_names = {
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-}
-
--- Month name abbreviations
-gridlib.month_names_short = {
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-}
-
-
 return gridlib

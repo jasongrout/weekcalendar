@@ -47,9 +47,10 @@ cfg = {
 \thispagestyle{empty}
 \begin{luacode*}
 local gridlib = require("gridlib")
+local datelib = require("datelib")
 
 -- Generate labels (months on top, years on left)
-local top_labels = gridlib.month_names_short
+local top_labels = datelib.month_names_short
 local left_labels = gridlib.number_range(cfg.start_year, cfg.num_years)
 
 -- Get grid dimensions from TeX (set by geometry package)

@@ -28,20 +28,14 @@ cfg = {
 
 \begin{luacode*}
 local gridlib = require("gridlib")
+local datelib = require("datelib")
 
-local DAY = 24 * 60 * 60
-
--- Roll back to the Monday on or before the given date
-local function monday_on_or_before(t)
-  local wday = os.date("*t", t).wday  -- 1=Sun, 2=Mon, ..., 7=Sat
-  local mon_offset = (wday == 1) and 6 or (wday - 2)
-  return t - mon_offset * DAY
-end
+local DAY = datelib.DAY
 
 function draw_grid(start_year, start_month, start_day, num_rows)
   local c = cfg
 
-  local start_date = monday_on_or_before(
+  local start_date = datelib.monday_on_or_before(
     os.time({year=start_year, month=start_month, day=start_day}))
 
   texio.write_nl(string.format("Day calendar: %d weeks starting %s",
@@ -54,7 +48,7 @@ function draw_grid(start_year, start_month, start_day, num_rows)
     local d = os.date("*t", t)
     if d.day == 1 or (row == 1 and col == 1) then
       return string.format([[{%s %s %d}]],
-        c.month_font, gridlib.month_names_short[d.month], d.day)
+        c.month_font, datelib.month_names_short[d.month], d.day)
     end
     return string.format([[{%s %d}]], c.date_font, d.day)
   end
