@@ -61,10 +61,12 @@ end
 -- Internal helper: draw column labels along the top
 local function draw_column_labels(top_labels, left_margin, cell_width, height, header_height, font, col_x_fn)
   if header_height <= 0 then return end
+  -- Anchor on a shared baseline (rather than centering each node) so labels
+  -- with descenders don't hang lower than the rest and crowd the grid.
+  local y = height - header_height + 0.38 * header_height
   for col = 1, #top_labels do
     local x = col_x_fn(col, left_margin, cell_width)
-    local y = height - header_height / 2
-    tex.print(string.format([=[\node[font=%s] at (%.4f, %.4f) {%s};]=],
+    tex.print(string.format([=[\node[font=%s, anchor=base, inner sep=0pt] at (%.4f, %.4f) {%s};]=],
       font, x, y, top_labels[col]))
   end
 end
@@ -186,6 +188,11 @@ function gridlib.draw_grid(width, height, top_labels, left_labels, options)
   -- Draw row separator lines
   draw_row_separators(opts, num_rows, cell_height, opts.left_margin, box_area_width, box_area_height)
 
+  -- Pin the bounding box to the nominal grid size so sub-point overshoot
+  -- (glyph ascenders, line caps) can't grow the picture past the text area
+  -- and spill onto a second page.
+  tex.print(string.format([=[\pgfresetboundingbox\useasboundingbox (0, 0) rectangle (%.4f, %.4f);]=],
+    width, height))
   tex.print([=[\end{tikzpicture}]=])
 
   return {
@@ -280,6 +287,11 @@ function gridlib.draw_grid_rowbox(width, height, top_labels, left_labels, option
   -- Draw row separator lines
   draw_row_separators(opts, num_rows, cell_height, opts.left_margin, row_width, box_area_height)
 
+  -- Pin the bounding box to the nominal grid size so sub-point overshoot
+  -- (glyph ascenders, line caps) can't grow the picture past the text area
+  -- and spill onto a second page.
+  tex.print(string.format([=[\pgfresetboundingbox\useasboundingbox (0, 0) rectangle (%.4f, %.4f);]=],
+    width, height))
   tex.print([=[\end{tikzpicture}]=])
 
   return {
