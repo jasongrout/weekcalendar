@@ -8,14 +8,14 @@
 cfg = {
   paper_width = 8.5,         -- inches
   paper_height = 11,         -- inches
-  margin = .5,               -- inches
+  margin = .4,               -- inches
   print_dates = true,        -- should dates be printed in every square?
-  num_rows = 15,             -- weeks (rows) to show
+  num_rows = 20,             -- weeks (rows) to show
 
   -- Starting Monday of the first row
   start_year = 2026,
-  start_month = 5,
-  start_day = 18,
+  start_month = 8,
+  start_day = 3,
 
   date_font  = [[\small\bfseries]],   -- day numbers in each cell
   month_font = [[\small\bfseries]],   -- "Jun 1"-style label on month boundaries
@@ -55,9 +55,13 @@ function make_calendar(start_year, start_month, start_day, num_rows)
     return string.format([[{%s %d}]], c.date_font, d.day)
   end
 
-  -- Year title in the top margin (does not consume grid space),
-  -- dropped 70% of the way down the margin space
-  local title_drop = c.margin * 72 * 0.7  -- points below the top page edge
+  -- Year title above the grid (does not consume grid space), hung a fixed
+  -- distance above the day-of-week header baseline so it stays close to
+  -- the column titles
+  local header_height = 0.4  -- inches; passed to draw_grid below
+  local label_baseline_drop =
+    (c.margin + gridlib.top_label_baseline_drop(header_height)) * 72
+  local title_drop = label_baseline_drop - 18  -- points below the top page edge
   local end_date = start_date + (num_rows * 7 - 1) * DAY
   local start_y = os.date("*t", start_date).year
   local end_y   = os.date("*t", end_date).year
@@ -74,6 +78,7 @@ function make_calendar(start_year, start_month, start_day, num_rows)
     num_rows = num_rows,
     cell_content = c.print_dates and cell_content or nil,
     label_font   = c.label_font,
+    header_height = header_height,
     left_margin  = 0,
     content_position = "top",
     line_width   = 0.4,

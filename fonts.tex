@@ -45,12 +45,38 @@
 
 % --- TeX Live fonts ---
 \newfontfamily\headingfont{NotoSans-Regular.ttf}[BoldFont=NotoSans-Bold.ttf]                \def\headingfontname{Noto Sans}
+
+% --- Installed variable fonts (upright default is wght=400; add wdth=90 etc. to taste) ---
+% \newfontfamily\headingfont{Noto Sans Display}[BoldFont={Noto Sans Display},BoldFeatures={RawFeature={axis={wght=650}}}]   \def\headingfontname{Noto Sans Display (wght 600)}
 % \newfontfamily\headingfont{Lato-Regular.ttf}[BoldFont=Lato-bold.ttf]                        \def\headingfontname{Lato}
+
+% --- NewFonts directory candidates (loaded by Path=; uncomment one) ---
+% \newfontfamily\headingfont{Akatab-Regular.ttf}[Path=./NewFonts/Akatab/,BoldFont=Akatab-Bold.ttf]   \def\headingfontname{Akatab}
+% \newfontfamily\headingfont{GoogleSans-Regular.ttf}[Path=./NewFonts/Google_Sans/static/,BoldFont=GoogleSans-Bold.ttf]   \def\headingfontname{Google Sans}
+% \newfontfamily\headingfont{GoogleSansCode-Regular.ttf}[Path=./NewFonts/Google_Sans_Code/static/,BoldFont=GoogleSansCode-Bold.ttf]   \def\headingfontname{Google Sans Code}
+% \newfontfamily\headingfont{GoogleSansCode_Proportional-Regular.ttf}[Path=./NewFonts/Google_Sans_Code/static/,BoldFont=GoogleSansCode_Proportional-Bold.ttf]   \def\headingfontname{Google Sans Code Proportional}
+% Google Sans Flex also has 9pt/36pt/72pt/120pt optical sizes in the same directory.
+% \newfontfamily\headingfont{GoogleSansFlex_24pt-Regular.ttf}[Path=./NewFonts/Google_Sans_Flex/static/,BoldFont=GoogleSansFlex_24pt-Bold.ttf]   \def\headingfontname{Google Sans Flex (24pt)}
+% \newfontfamily\headingfont{LibreFranklin-Regular.ttf}[Path=./NewFonts/Libre_Franklin/static/,BoldFont=LibreFranklin-Bold.ttf]   \def\headingfontname{Libre Franklin}
+% \newfontfamily\headingfont{Narnoor-Regular.ttf}[Path=./NewFonts/Narnoor/,BoldFont=Narnoor-Bold.ttf]   \def\headingfontname{Narnoor}
+% \newfontfamily\headingfont{NotoSansJP-Regular.ttf}[Path=./NewFonts/Noto_Sans_JP/static/,BoldFont=NotoSansJP-Bold.ttf]   \def\headingfontname{Noto Sans JP}
+% \newfontfamily\headingfont{NotoSansKR-Regular.ttf}[Path=./NewFonts/Noto_Sans_KR/static/,BoldFont=NotoSansKR-Bold.ttf]   \def\headingfontname{Noto Sans KR}
+% \newfontfamily\headingfont{NotoSansNagMundari-Regular.ttf}[Path=./NewFonts/Noto_Sans_Nag_Mundari/static/,BoldFont=NotoSansNagMundari-Bold.ttf]   \def\headingfontname{Noto Sans Nag Mundari}
+% \newfontfamily\headingfont{NotoSansSC-Regular.ttf}[Path=./NewFonts/Noto_Sans_SC/static/,BoldFont=NotoSansSC-Bold.ttf]   \def\headingfontname{Noto Sans SC}
+% \newfontfamily\headingfont{Overpass-Regular.ttf}[Path=./NewFonts/Overpass/static/,BoldFont=Overpass-Bold.ttf]   \def\headingfontname{Overpass}
+% \newfontfamily\headingfont{PublicSans-Regular.ttf}[Path=./NewFonts/Public_Sans/static/,BoldFont=PublicSans-Bold.ttf]   \def\headingfontname{Public Sans}
+% \newfontfamily\headingfont{QuattrocentoSans-Regular.ttf}[Path=./NewFonts/Quattrocento_Sans/,BoldFont=QuattrocentoSans-Bold.ttf]   \def\headingfontname{Quattrocento Sans}
+% \newfontfamily\headingfont{SourceCodePro-Regular.ttf}[Path=./NewFonts/Source_Code_Pro/static/,BoldFont=SourceCodePro-Bold.ttf]   \def\headingfontname{Source Code Pro}
+% \newfontfamily\headingfont{SourceSans3-Regular.ttf}[Path=./NewFonts/Source_Sans_3/static/,BoldFont=SourceSans3-Bold.ttf]   \def\headingfontname{Source Sans 3 (NewFonts)}
+% Spinnaker ships only a Regular, so bold headings fall back to the same weight.
+% \newfontfamily\headingfont{Spinnaker-Regular.ttf}[Path=./NewFonts/Spinnaker/,BoldFont=Spinnaker-Regular.ttf]   \def\headingfontname{Spinnaker}
+% \newfontfamily\headingfont{UbuntuSansMono-Regular.ttf}[Path=./NewFonts/Ubuntu_Sans_Mono/static/,BoldFont=UbuntuSansMono-Bold.ttf]   \def\headingfontname{Ubuntu Sans Mono}
+
 
 % Font preview overlay: print the active heading/date font names in the
 % top-left corner of the page. Uncomment to label test prints.
-% \usepackage{eso-pic}
-% \AddToShipoutPictureFG{%
-%   \AtPageUpperLeft{\put(30,-30){\sffamily \headingfontname\tabularnote}}%
-%   \AtPageUpperLeft{\put(30,-38){\sffamily \datefontname\tabularnote}}%
-% }
+\usepackage{eso-pic}
+\AddToShipoutPictureFG{%
+  \AtPageUpperLeft{\put(30,-30){\sffamily \headingfontname\tabularnote}}%
+  \AtPageUpperLeft{\put(30,-38){\sffamily \datefontname\tabularnote}}%
+}

@@ -76,13 +76,24 @@ local function draw_row_labels(opts, cell_height, box_area_height)
   end
 end
 
+-- Fraction of the header height between the top-label baseline and the
+-- bottom of the header area.
+local top_label_baseline_fraction = 0.38
+
+-- Distance (inches) from the top of the grid down to the top-label baseline.
+-- Exposed so callers can align elements outside the grid (e.g. a page title)
+-- with the header labels.
+function gridlib.top_label_baseline_drop(header_height)
+  return header_height - top_label_baseline_fraction * header_height
+end
+
 -- Internal helper: draw labels along the top at the given x positions
 -- labels: array of {x = <inches from the picture's left edge>, text = <string>}
 local function draw_top_labels(labels, opts, height)
   if opts.header_height <= 0 then return end
   -- Anchor on a shared baseline (rather than centering each node) so labels
   -- with descenders don't hang lower than the rest and crowd the grid.
-  local y = height - opts.header_height + 0.38 * opts.header_height
+  local y = height - opts.header_height + top_label_baseline_fraction * opts.header_height
   for i = 1, #labels do
     tex.print(string.format([=[\node[font=%s, anchor=base, inner sep=0pt] at (%.4f, %.4f) {%s};]=],
       opts.label_font, labels[i].x, y, labels[i].text))
