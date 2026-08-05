@@ -2,12 +2,13 @@
 \usepackage[xcharter]{fontsetup}
 
 \usepackage{luacode}
+\input{fonts}
 
 % Configuration - all settings in one place
 \begin{luacode*}
 cfg = {
   paper_width = 8.5,         -- inches
-  paper_height = 11,         -- inches
+  paper_height = 14,         -- inches
   margin = .4,               -- inches
   print_dates = true,        -- should dates be printed in every square?
   num_rows = 20,             -- weeks (rows) to show
@@ -17,10 +18,10 @@ cfg = {
   start_month = 8,
   start_day = 3,
 
-  date_font  = [[\small\bfseries]],   -- day numbers in each cell
-  month_font = [[\small\bfseries]],   -- "Jun 1"-style label on month boundaries
-  label_font = [[\bfseries]],   -- day-of-week column headers
-  title_font = [[\Large\bfseries]],   -- year title at top of page
+  date_font  = [[\small\bfseries\headingfont]],   -- day numbers in each cell
+  month_font = [[\small\bfseries\headingfont]],   -- "Jun 1"-style label on month boundaries
+  label_font = [[\bfseries\headingfont]],   -- day-of-week column headers
+  title_font = [[\LARGE\bfseries\headingfont]],   -- year title at top of page
 }
 \end{luacode*}
 
@@ -50,7 +51,7 @@ function make_calendar(start_year, start_month, start_day, num_rows)
     local d = os.date("*t", t)
     if d.day == 1 or (row == 1 and col == 1) then
       return string.format([[{%s %s %d}]],
-        c.month_font, datelib.month_names_short[d.month], d.day)
+        c.month_font, datelib.month_names[d.month], d.day)
     end
     return string.format([[{%s %d}]], c.date_font, d.day)
   end

@@ -45,6 +45,7 @@
 
 % --- TeX Live fonts ---
 \newfontfamily\headingfont{NotoSans-Regular.ttf}[BoldFont=NotoSans-Bold.ttf]                \def\headingfontname{Noto Sans}
+\newfontfamily\headingfontxb{NotoSans-Bold.ttf}[BoldFont=NotoSans-ExtraBold.ttf]
 
 % --- Installed variable fonts (upright default is wght=400; add wdth=90 etc. to taste) ---
 % \newfontfamily\headingfont{Noto Sans Display}[BoldFont={Noto Sans Display},BoldFeatures={RawFeature={axis={wght=650}}}]   \def\headingfontname{Noto Sans Display (wght 600)}
@@ -75,8 +76,8 @@
 
 % Font preview overlay: print the active heading/date font names in the
 % top-left corner of the page. Uncomment to label test prints.
-\usepackage{eso-pic}
-\AddToShipoutPictureFG{%
-  \AtPageUpperLeft{\put(30,-30){\sffamily \headingfontname\tabularnote}}%
-  \AtPageUpperLeft{\put(30,-38){\sffamily \datefontname\tabularnote}}%
-}
+% \usepackage{eso-pic}
+% \AddToShipoutPictureFG{%
+%   \AtPageUpperLeft{\put(30,-30){\sffamily \headingfontname\tabularnote}}%
+%   \AtPageUpperLeft{\put(30,-38){\sffamily \datefontname\tabularnote}}%
+% }
