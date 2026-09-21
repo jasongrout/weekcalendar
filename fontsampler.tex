@@ -1,0 +1,143 @@
+\documentclass{article}
+\usepackage{fontspec}
+
+% fontsampler.tex: one weekcalendar page per font candidate -- first the
+% heading fonts, then the date fonts -- so a single pdfcrop pass yields a
+% stack of labeled 8.5x11 test sections:
+%   lualatex fontsampler.tex
+%   pdfcrop --bbox "0 1800 612 2592" fontsampler.pdf fontsampler-test.pdf
+% (The exact pdfcrop command is also printed in the log by
+% gridlib.print_crop_command.) Each page is labeled with its font name by
+% the preview overlay below.
+%
+% This renders a full 60x36in sheet per font. For a quick first pass at the
+% date fonts, datefontsampler.tex puts one specimen line per font on a
+% single letter-size page instead. Both read the same candidate lists from
+% fontcandidates.lua.
+
+% Font preview overlay: print the active heading/date font names in the
+% top-left corner of each page. To check whether tabular figures matter,
+% uncomment the \defaultfontfeatures line: every font then gets
+% Numbers=Tabular and the labels are starred.
+\newcommand{\tabularnote}{}
+% \defaultfontfeatures{Numbers=Tabular}\renewcommand{\tabularnote}{\textsuperscript{*}}
+\usepackage{eso-pic}
+\AddToShipoutPictureFG{%
+  \AtPageUpperLeft{\put(30,-30){\sffamily \headingfontname\tabularnote}}%
+  \AtPageUpperLeft{\put(30,-38){\sffamily \datefontname\tabularnote}}%
+}
+
+\usepackage{luacode}
+
+% Same layout as weekcalendar.tex so the crop previews the real print.
+\begin{luacode*}
+cfg = {
+  paper_width = 60,        -- inches
+  paper_height = 36,       -- inches
+  margin = .8,             -- inches
+  print_dates = true,      -- should dates be printed in every square?
+  start_year = 2013,       -- year of first row
+  num_years = 25,          -- how many years (rows)
+  month_labels = true,     -- true: month names across the top; false: week numbers
+
+  -- Font preview: weeks to shift per row so a top-left crop cycles months.
+  -- 0 = real calendar. 4 ~ 1 month/row. 8 ~ 2 months/row.
+  preview_shift = 8,
+
+
+  date_font = [[\small\bfseries\datefont]],   -- dates in each box
+  label_font = [[\Huge\bfseries\headingfont]],   -- year and week-number labels
+}
+\end{luacode*}
+
+% The selected \headingfont and \datefont, each overridden per page below.
+\directlua{tex.print(require("fontcandidates").select(cfg.fonts))}
+
+\input{calendar-common}
+
+\begin{document}
+
+\begin{luacode*}
+local gridlib = require("gridlib")
+local datelib = require("datelib")
+
+local c = cfg -- shorthand
+local WEEKS = 52
+
+-- Font candidate lists, shared with datefontsampler.tex (a one-page
+-- letter-size specimen sheet of the same fonts) and the calendars.
+local fonts = require("fontcandidates")
+
+-- Month label positions and cell contents, as in weekcalendar.tex
+local function month_label_positions()
+  local month_days = {31, 28.2425, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+  local labels = {}
+  local cum = 0
+  for m = 1, 12 do
+    labels[m] = {
+      pos = (cum + month_days[m] / 2) / 7,
+      text = datelib.month_names[m],
+    }
+    cum = cum + month_days[m]
+  end
+  return labels
+end
+
+-- Cell content: the date range of week `col` in the year of row `row`
+local function cell_content(row, col)
+  local year = c.start_year + row - 1
+
+  local week = col
+  if c.preview_shift ~= 0 then
+    week = ((col - 1 + (row - 1) * c.preview_shift) % WEEKS) + 1
+  end
+
+  local date_text = datelib.format_week_range(datelib.iso_week_start(year, week))
+  if week == WEEKS and datelib.has_53_weeks(year) then
+    date_text = date_text .. [[\textsuperscript{*}]]
+  end
+  return string.format([[{%s %s}]], c.date_font, date_text)
+end
+
+
+for _, f in ipairs(fonts.heading) do
+  -- declare adds heading_features: the labels are years and week numbers.
+  tex.print(fonts.declare("heading", f, fonts.label("heading", f)))
+
+  gridlib.draw_grid{
+    top_labels = gridlib.number_range(1, WEEKS),
+    left_labels = gridlib.number_range(c.start_year, c.num_years),
+    cell_content = c.print_dates and cell_content or nil,
+    label_font = c.label_font,
+    row_separator_interval = 5,
+    row_separator_start = 5 - c.start_year % 5,
+    top_positioned_labels = c.month_labels and month_label_positions() or nil,
+  }
+
+  tex.print([[\clearpage]])
+end
+
+-- Restore the selected pairing, so the date-font pages that follow differ
+-- only in the cell numerals.
+tex.print(fonts.select())
+
+for _, f in ipairs(fonts.date) do
+  tex.print(fonts.declare("date", f, fonts.label("date", f)))
+
+  gridlib.draw_grid{
+    top_labels = gridlib.number_range(1, WEEKS),
+    left_labels = gridlib.number_range(c.start_year, c.num_years),
+    cell_content = c.print_dates and cell_content or nil,
+    label_font = c.label_font,
+    row_separator_interval = 5,
+    row_separator_start = 5 - c.start_year % 5,
+    top_positioned_labels = c.month_labels and month_label_positions() or nil,
+  }
+
+  tex.print([[\clearpage]])
+end
+
+gridlib.print_crop_command()
+\end{luacode*}
+
+\end{document}

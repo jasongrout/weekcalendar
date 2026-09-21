@@ -2,7 +2,6 @@
 \usepackage[xcharter]{fontsetup}
 
 \usepackage{luacode}
-\input{fonts}
 
 % Configuration - all settings in one place
 \begin{luacode*}
@@ -18,13 +17,14 @@ cfg = {
   start_month = 8,
   start_day = 3,
 
-  date_font  = [[\small\bfseries\headingfont]],   -- day numbers in each cell
-  month_font = [[\small\bfseries\headingfont]],   -- "Jun 1"-style label on month boundaries
+  date_font  = [[\small\headingfont\fontseries{sb}\selectfont]],   -- day numbers in each cell
+  month_font = [[\small\headingfont\fontseries{sb}\selectfont]],   -- "Jun 1"-style label on month boundaries
   label_font = [[\bfseries\headingfont]],   -- day-of-week column headers
   title_font = [[\LARGE\bfseries\headingfont]],   -- year title at top of page
 }
 \end{luacode*}
 
+\directlua{tex.print(require("fontcandidates").select(cfg.fonts))}
 \input{calendar-common}
 \usepackage{eso-pic}
 

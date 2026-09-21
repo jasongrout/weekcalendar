@@ -1,6 +1,6 @@
 \documentclass{article}
 
-\usepackage[xcharter]{fontsetup}
+% \usepackage[xcharter]{fontsetup}
 
 % I think other good variants are the following, but they aren't quite as readable at small sizes:
 % \usepackage[libertinus]{fontsetup}
@@ -9,8 +9,8 @@
 \usepackage{fontspec}
 
 % Heading font for grid labels (years and month names). Chosen independently
-% of the week calendar; see fonts.tex for the candidates tried there.
-\newfontfamily\headingfont{Avenir Next}[BoldFont={Avenir Next Demi Bold}]   \def\headingfontname{Avenir Next}
+% of the week calendar; see fontcandidates.lua for the candidates tried there.
+% \newfontfamily\headingfont{Avenir Next}[BoldFont={Avenir Next Demi Bold}]   \def\headingfontname{Avenir Next}
 
 \usepackage{luacode}
 
@@ -23,10 +23,11 @@ cfg = {
   start_year = 2000,       -- first year row
   num_years = 26,          -- how many years (rows)
 
-  label_font = [[\Huge\bfseries\headingfont]],   -- year and month labels
+  label_font = [[\Huge\headingfont\fontseries{sb}\selectfont]],   -- year and month labels
 }
 \end{luacode*}
 
+\directlua{tex.print(require("fontcandidates").select(cfg.fonts))}
 \input{calendar-common}
 
 \begin{document}

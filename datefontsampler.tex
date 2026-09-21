@@ -1,0 +1,84 @@
+\documentclass[10pt]{article}
+
+% datefontsampler.tex: a one-page letter-size specimen sheet, one line per
+% date-font candidate, showing the digits and month abbreviations that the
+% calendar cells actually use. This is the cheap way to compare candidates;
+% fontsampler.tex renders a whole 60x36in calendar page per font, which is
+% far more paper than a first pass needs.
+%
+%   lualatex datefontsampler.tex
+%
+% The candidate list lives in fontcandidates.lua, shared with fontsampler.tex.
+
+\usepackage[letterpaper,landscape,margin=0.6in]{geometry}
+\usepackage{fontspec}
+\usepackage{luacode}
+
+% Set the sheet's own text (headings and the name column) in Source Sans 3
+% rather than Computer Modern, so the surrounding page does not read as a
+% serif specimen competing with the sans-serif samples.
+\setmainfont{SourceSans3-Regular.otf}[
+  BoldFont       = SourceSans3-Bold.otf,
+  ItalicFont     = SourceSans3-RegularIt.otf,
+  BoldItalicFont = SourceSans3-BoldIt.otf,
+]
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% Scratch family reset for each specimen row.
+\newfontfamily\sampfont{NotoSans-Regular.ttf}
+
+% Column widths. Each month abbreviation gets its own fixed-width box so
+% the same month lines up down the page across every font.
+\newlength{\namecol}\setlength{\namecol}{1.9in}
+\newlength{\digitcol}\setlength{\digitcol}{1.15in}
+\newlength{\rangecol}\setlength{\rangecol}{1.55in}
+\newlength{\monthcol}\setlength{\monthcol}{0.4in}
+
+\begin{document}
+
+\begin{luacode*}
+local fonts = require("fontcandidates")
+local datelib = require("datelib")
+
+-- Each month in its own fixed-width box, so the same month sits at the same
+-- horizontal position for every font and a column can be scanned down.
+local monthboxes = {}
+for i, m in ipairs(datelib.month_names_short) do
+  monthboxes[i] = string.format([[\makebox[\monthcol][l]{%s}]], m)
+end
+local months = table.concat(monthboxes)
+
+-- A representative cell string. datelib.format_week_range joins the two
+-- dates with a literal en dash, so use one here too: fontspec loads these
+-- as OpenType fonts, where TeX's classic "--" ligature does not apply and
+-- would come out as two hyphens.
+local range = "Jul 27\u{2013}Aug 16"
+
+-- The calendar sets cell dates in \small\bfseries, so show each font at
+-- that size and weight. Heading candidates get heading_features, as they do
+-- in the calendars.
+local function rows(role)
+  local extra = role == "heading" and fonts.heading_features or nil
+  for _, f in ipairs(fonts[role]) do
+    local file, options = fonts.resolve(f, extra)
+    tex.print(string.format([=[\setfontfamily\sampfont{%s}[%s]]=], file, options))
+    -- Kept on one TeX line: tex.print does not split embedded newlines into
+    -- separate input lines, so a trailing % would comment out the rest.
+    tex.print(string.format(
+      [[\noindent\makebox[\namecol][l]{\normalfont\scriptsize %s}{\small\bfseries\sampfont \makebox[\digitcol][l]{0123456789}\makebox[\rangecol][l]{%s}%s}\par\vspace{2pt}]],
+      fonts.label(role, f), range, months))
+  end
+end
+
+tex.print([[{\normalfont\large\bfseries Date font candidates}\par\vspace{2pt}]])
+tex.print([[{\normalfont\scriptsize Digits and month abbreviations at the size and weight the calendar cells use. Of the Bell Centennial cuts, only Bold Listing sets lowercase as small capitals, and it sits on a noticeably larger body than the other three.}\par\vspace{8pt}]])
+rows("date")
+
+tex.print([[\par\vspace{14pt}{\normalfont\large\bfseries Heading font candidates}\par\vspace{8pt}]])
+rows("heading")
+\end{luacode*}
+
+\end{document}

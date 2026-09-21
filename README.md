@@ -159,11 +159,43 @@ and review the baseline diff.
 
 # Font selection
 
-The week calendar's `date_font` and `label_font` use the `\datefont` and
-`\headingfont` families defined in `fonts.tex` — uncomment a different
-`\newfontfamily` line there to try another pairing. The commented-out
-eso-pic block at the bottom of `fonts.tex` overlays the active font names
-on the page, for labeling test prints.
+The calendars' `date_font` and `label_font` use the `\datefont` and
+`\headingfont` families, which each document defines from the catalog in
+`fontcandidates.lua`, right after its `cfg` table:
+
+```latex
+\directlua{tex.print(require("fontcandidates").select(cfg.fonts))}
+```
+
+The catalog lists every font tried, with notes and
+measurements, and names the pairing in use:
+
+```lua
+fontcandidates.selected = {
+  heading = "Source Sans 3 (ss04)",
+  date    = "PT Sans Caption",
+}
+```
+
+Change a name there to switch every calendar at once, or override either
+role for one document in its `cfg` table:
+
+```lua
+  fonts = {heading = "Noto Sans"},
+```
+
+Names must match an uncommented candidate exactly; a misspelled name stops
+the run and lists the valid ones. Any heading font can also be named for the
+dates, for a single-font calendar. Uncommented candidates are also what the
+samplers render, so to try a retired font, uncomment it first. The
+commented-out eso-pic block in `weekcalendar.tex` overlays the active font
+names on the page, for labeling test prints.
+
+To compare candidates, `datefontsampler.tex` sets one specimen line per font
+on a letter-size page, and `fontsampler.tex` renders a full calendar page per
+font. Both mark the selected fonts "(current)". `texlua
+tests/fontcandidates_test.lua` checks that every name is unique and the
+selection resolves.
 
 For small sizes, it is helpful to select a font that:
 

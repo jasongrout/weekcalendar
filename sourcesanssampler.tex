@@ -1,0 +1,78 @@
+\documentclass[10pt]{article}
+
+% sourcesanssampler.tex: every OpenType feature Source Sans 3 exposes, one
+% per row, in the same layout datefontsampler.tex uses for its candidate
+% lists -- same sample string, same columns, same size and weight -- so a
+% row here can be compared directly against a row there.
+%
+%   lualatex sourcesanssampler.tex
+%
+% Runs to two pages: the font exposes 54 features, and about half of them
+% leave this sample untouched. Those are kept rather than filtered out, so
+% the sheet doubles as the answer to "did I miss one?".
+%
+% The tag list and the per-tag notes live in fontcandidates.lua, which also
+% records how to regenerate them from the font.
+
+\usepackage[letterpaper,landscape,margin=0.6in]{geometry}
+\usepackage{fontspec}
+\usepackage{luacode}
+
+% As in datefontsampler.tex: set the sheet's own text in Source Sans 3 so
+% the page does not read as a serif specimen competing with the samples.
+\setmainfont{SourceSans3-Regular.otf}[
+  BoldFont       = SourceSans3-Bold.otf,
+  ItalicFont     = SourceSans3-RegularIt.otf,
+  BoldItalicFont = SourceSans3-BoldIt.otf,
+]
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\newfontfamily\sampfont{SourceSans3-Regular.otf}
+
+% Same columns as datefontsampler.tex, with the name column widened to hold
+% the tag plus its substitution note and the months tightened to pay for it.
+\newlength{\namecol}\setlength{\namecol}{2.5in}
+\newlength{\digitcol}\setlength{\digitcol}{1.1in}
+\newlength{\rangecol}\setlength{\rangecol}{1.5in}
+\newlength{\monthcol}\setlength{\monthcol}{0.37in}
+
+\begin{document}
+
+\begin{luacode*}
+local fonts = require("fontcandidates")
+local datelib = require("datelib")
+
+local monthboxes = {}
+for i, m in ipairs(datelib.month_names_short) do
+  monthboxes[i] = string.format([[\makebox[\monthcol][l]{%s}]], m)
+end
+local months = table.concat(monthboxes)
+
+local range = "Jul 27\u{2013}Aug 16"
+
+-- Identical to datefontsampler.tex's rows(), except the name column is set
+-- in \tiny to fit the notes. Kept on one TeX line for the same reason: a
+-- trailing % would comment out the rest of the line.
+local function rows(list, extra)
+  for _, f in ipairs(list) do
+    local file, options = fonts.resolve(f, extra)
+    tex.print(string.format([=[\setfontfamily\sampfont{%s}[%s]]=], file, options))
+    tex.print(string.format(
+      [[\noindent\makebox[\namecol][l]{\normalfont\tiny %s}{\small\bfseries\sampfont \makebox[\digitcol][l]{0123456789}\makebox[\rangecol][l]{%s}%s}\par\vspace{2pt}]],
+      f.name, range, months))
+  end
+end
+
+tex.print([[{\normalfont\large\bfseries Source Sans 3: every feature, one at a time}\par\vspace{2pt}]])
+tex.print([[{\normalfont\scriptsize Each row applies a single \texttt{RawFeature} to the same sample the date-font sheet uses, at the size and weight the calendar cells use (so these are the Bold cut). The note after each tag names what it substitutes: \texttt{.a}/\texttt{.b} are letterform alternates, \texttt{.c} cap-height figures, \texttt{.0} slashed zero, \texttt{.s} small caps, \texttt{.t} oldstyle, \texttt{.p} proportional. Tags marked ``no effect on this sample'' do change other characters, or are positioning-only.}\par\vspace{8pt}]])
+rows(fonts.sourcesans_variants)
+
+tex.print([[\par\vspace{12pt}{\normalfont\large\bfseries Combining features}\par\vspace{2pt}]])
+tex.print([[{\normalfont\scriptsize Comma-separate tags inside one \texttt{RawFeature=\{...\}}; fontspec's own keys (\texttt{Numbers=Tabular}) sit alongside it as separate options. Features that touch different glyphs simply stack. Features that touch the same glyph do not: the font's lookup order picks the winner, and writing them in the other order changes nothing -- the \texttt{cv02}/\texttt{cv05} pair below is the same row twice.}\par\vspace{8pt}]])
+rows(fonts.sourcesans_combos)
+\end{luacode*}
+
+\end{document}

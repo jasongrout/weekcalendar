@@ -6,7 +6,6 @@
 % \usepackage[default]{fontsetup}
 
 \usepackage{luacode}
-\input{fonts}
 
 % Configuration - all settings in one place
 \begin{luacode*}
@@ -20,17 +19,19 @@ cfg = {
   margin = .4,               -- inches
   print_dates = true,        -- should dates be printed in every square?
   weeks_per_row = 6,         -- weeks shown per row
-  num_rows = 13,             -- rows of weeks to show
+  num_rows = 17,             -- rows of weeks to show
 
   -- Start of the first week (any weekday; each week runs 7 days from it)
   start_year = 2026,
-  start_month = 3,
-  start_day = 23,
+  start_month = 7,
+  start_day = 20,
+--  \tiny, \scriptsize, \footnotesize, \small, \normalsize, \large, \Large, \LARGE, \huge, \Hug,
 
-  date_font = [[\small\bfseries\datefont]],   -- dates in each box
+  date_font = [[\footnotesize\datefont\fontseries{mb}\selectfont]],   -- dates in each box
 }
 \end{luacode*}
 
+\directlua{tex.print(require("fontcandidates").select(cfg.fonts))}
 \input{calendar-common}
 
 \begin{document}
@@ -60,6 +61,8 @@ function make_calendar(start_year, start_month, start_day, num_rows)
     cell_content = c.print_dates and cell_content or nil,
     left_margin = 0,
     header_height = 0,
+    gap = .03,
+    line_width = .8,
   }
 
   gridlib.print_crop_command()
