@@ -154,7 +154,7 @@ and review the baseline diff.
 ## Tips
 
 - Uncomment `showframe` in the geometry package options to visualize margins while adjusting layout.
-- After generating, use the printed `pdfcrop` command to extract an 8.5x11 test section for printing before committing to a large format print.
+- After generating, run the printed `croptest.sh` command to extract an 8.5x11 test section for printing before committing to a large format print.
 
 
 # Font selection

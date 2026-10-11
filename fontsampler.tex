@@ -5,10 +5,8 @@
 % heading fonts, then the date fonts -- so a single pdfcrop pass yields a
 % stack of labeled 8.5x11 test sections:
 %   lualatex fontsampler.tex
-%   pdfcrop --bbox "0 1800 612 2592" fontsampler.pdf fontsampler-test.pdf
-% (The exact pdfcrop command is also printed in the log by
-% gridlib.print_crop_command.) Each page is labeled with its font name by
-% the preview overlay below.
+% then run the croptest.sh command that gridlib.print_crop_command prints in the
+% log. Each page is labeled with its font name by the preview overlay below.
 %
 % This renders a full 60x36in sheet per font. For a quick first pass at the
 % date fonts, datefontsampler.tex puts one specimen line per font on a

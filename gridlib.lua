@@ -238,9 +238,10 @@ function gridlib.draw_grid(options)
   }
 end
 
--- Print pdfcrop command for extracting a test section from the PDF.
--- The PDF name comes from \jobname and the page size from the geometry package.
--- Prints nothing when the page already fits within the test size.
+-- Print the command for extracting a test section from the PDF.
+-- croptest.sh reads the page size from the PDF itself, so the command stays
+-- correct if the paper size changes. Prints nothing when the page (per the
+-- geometry package) already fits within the test size.
 -- Parameters:
 --   test_width, test_height: size of test section to extract (default: 8.5x11)
 function gridlib.print_crop_command(test_width, test_height)
@@ -249,19 +250,9 @@ function gridlib.print_crop_command(test_width, test_height)
   test_width = test_width or 8.5
   test_height = test_height or 11
   if paper_width <= test_width and paper_height <= test_height then return end
-  -- Clamp the crop box to the page (e.g. a landscape letter page is
-  -- wider but shorter than a portrait test section)
-  test_width = math.min(test_width, paper_width)
-  test_height = math.min(test_height, paper_height)
-  local crop_width = test_width * 72  -- convert to points
-  local crop_height = test_height * 72  -- convert to points
-  local total_height = paper_height * 72  -- total page height in points
-  local crop_bottom = total_height - crop_height
-  local output_name = pdf_name:gsub("%.pdf$", "") .. "-test.pdf"
   texio.write_nl(string.format('**********************************'))
-  texio.write_nl(string.format('To print upper-left %.1fx%.1f test section, run:', test_width, test_height))
-  texio.write_nl(string.format('pdfcrop --bbox "0 %.0f %.0f %.0f" %s %s',
-    crop_bottom, crop_width, total_height, pdf_name, output_name))
+  texio.write_nl(string.format('To print upper-left %gx%g test section, run:', test_width, test_height))
+  texio.write_nl(string.format('./croptest.sh %s %g %g', pdf_name, test_width, test_height))
   texio.write_nl(string.format('**********************************'))
 end
 
