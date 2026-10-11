@@ -17,14 +17,17 @@
 % Configuration - all settings in one place
 \begin{luacode*}
 cfg = {
-  paper_width = 24,        -- inches
-  paper_height = 36,       -- inches
-  margin = 0.8,            -- inches
+  paper_width = 36,        -- inches
+  paper_height = 42,       -- inches
+  margin = 0.6,            -- inches
   start_year = 2000,       -- first year row
-  num_years = 26,          -- how many years (rows)
+  num_years = 25,          -- how many years (rows) per page
+  num_pages = 1,           -- pages; each starts at the year after the previous page
 
-  label_font = [[\Huge\headingfont\fontseries{sb}\selectfont]],   -- year and month labels
+  label_size = 34,         -- points, for year and month labels (\Huge is 24.88)
 }
+cfg.label_font = string.format([[\fontsize{%g}{%g}\selectfont\bfseries\headingfont]],
+  cfg.label_size, 1.2 * cfg.label_size)
 \end{luacode*}
 
 \directlua{tex.print(require("fontcandidates").select(cfg.fonts))}
@@ -35,14 +38,23 @@ cfg = {
 local gridlib = require("gridlib")
 local datelib = require("datelib")
 
--- Draw the grid using TikZ (months on top, years on left)
-gridlib.draw_grid{
-  top_labels = datelib.month_names_short,
-  left_labels = gridlib.number_range(cfg.start_year, cfg.num_years),
-  label_font = cfg.label_font,
-  row_separator_interval = 5,
-  row_separator_start = 5 - cfg.start_year % 5,  -- separator above first year divisible by 5
-}
+-- One page per block of num_years, each page continuing where the last left off
+for page = 0, cfg.num_pages - 1 do
+  if page > 0 then tex.print([=[\newpage]=]) end
+  local first_year = cfg.start_year + page * cfg.num_years
+  -- Draw the grid using TikZ (months on top, years on left)
+  gridlib.draw_grid{
+    top_labels = datelib.month_names_short,
+    left_labels = gridlib.number_range(first_year, cfg.num_years),
+    label_font = cfg.label_font,
+    -- Grow the label areas with the font so the labels keep the same space
+    -- to the grid that gridlib's defaults (1.0in, 0.4in) give at \Huge
+    left_margin = 1.0 * cfg.label_size / 24.88,
+    header_height = 0.4 * cfg.label_size / 24.88,
+    row_separator_interval = 5,
+    row_separator_start = 5 - first_year % 5,  -- separator above first year divisible by 5
+  }
+end
 
 -- Print the pdfcrop command for test printing
 gridlib.print_crop_command()
