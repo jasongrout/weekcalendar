@@ -49,10 +49,13 @@ function make_calendar(start_year, start_month, start_day, num_rows)
 
   texio.write_nl(string.format("Week calendar: %d weeks, %d rows of %d", total_weeks, num_rows, c.weeks_per_row))
 
-  -- Cell content: the date range of the week in this cell
+  -- Cell content: the date range of the week in this cell, with the year
+  -- on the page's first cell and on any week containing January 1
   local function cell_content(row, col)
-    local week_start = start_date + ((row - 1) * c.weeks_per_row + col - 1) * 7 * DAY
-    return string.format([[{%s %s}]], c.date_font, datelib.format_week_range(week_start))
+    local week_index = (row - 1) * c.weeks_per_row + col - 1
+    local week_start = start_date + week_index * 7 * DAY
+    local show_year = week_index == 0 or datelib.week_starts_year(week_start)
+    return string.format([[{%s %s}]], c.date_font, datelib.format_week_range(week_start, show_year))
   end
 
   gridlib.draw_grid{

@@ -88,6 +88,15 @@ end
 check(datelib.format_date_range(os.time({year=2026, month=1, day=26}),
                                 os.time({year=2026, month=2, day=1})) == "Jan 26–Feb 1",
   "cross-month range formatting")
+check(datelib.format_week_range(os.time({year=2026, month=12, day=29}), true) == "Dec 29–Jan 4, 2027",
+  "cross-year range with year")
+check(datelib.format_week_range(os.time({year=2026, month=6, day=22}), true) == "Jun 22–28, 2026",
+  "same-month range with year")
+check(datelib.week_starts_year(os.time({year=2026, month=12, day=29})), "Dec 29 week contains Jan 1")
+check(datelib.week_starts_year(os.time({year=2027, month=1, day=1})), "Jan 1 week starts the year")
+check(datelib.week_starts_year(os.time({year=2026, month=12, day=26})), "Dec 26 week ends on Jan 1")
+check(not datelib.week_starts_year(os.time({year=2026, month=12, day=25})), "Dec 25 week stays in 2026")
+check(not datelib.week_starts_year(os.time({year=2027, month=1, day=2})), "Jan 2 week stays in 2027")
 
 if failures == 0 then
   print("PASS: all datelib checks passed")

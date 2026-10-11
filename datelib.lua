@@ -57,23 +57,38 @@ function datelib.has_53_weeks(year)
 end
 
 -- Format a date range like "Jan 5–11" or "Jan 29–Feb 4"
--- (with an en dash, – (U+2013), not a hyphen)
-function datelib.format_date_range(start_ts, end_ts)
+-- (with an en dash, – (U+2013), not a hyphen). With show_year, the
+-- end date's year is appended: "Dec 29–Jan 4, 2027"
+function datelib.format_date_range(start_ts, end_ts, show_year)
   local s = os.date("*t", start_ts)
   local e = os.date("*t", end_ts)
+  local text
   if s.month == e.month then
-    return string.format("%s %d–%d",
+    text = string.format("%s %d–%d",
       datelib.month_names_short[s.month], s.day, e.day)
+  else
+    text = string.format("%s %d–%s %d",
+      datelib.month_names_short[s.month], s.day,
+      datelib.month_names_short[e.month], e.day)
   end
-  return string.format("%s %d–%s %d",
-    datelib.month_names_short[s.month], s.day,
-    datelib.month_names_short[e.month], e.day)
+  if show_year then
+    text = text .. ", " .. e.year
+  end
+  return text
 end
 
 -- Format the 7-day range starting at the given timestamp
 -- (the weeks need not start on a Monday)
-function datelib.format_week_range(week_start)
-  return datelib.format_date_range(week_start, week_start + 6 * datelib.DAY)
+function datelib.format_week_range(week_start, show_year)
+  return datelib.format_date_range(week_start, week_start + 6 * datelib.DAY, show_year)
+end
+
+-- Does the 7-day range starting at week_start begin a new year
+-- (i.e., contain January 1)?
+function datelib.week_starts_year(week_start)
+  local before = os.date("*t", week_start - datelib.DAY)
+  local last = os.date("*t", week_start + 6 * datelib.DAY)
+  return before.year ~= last.year
 end
 
 return datelib
