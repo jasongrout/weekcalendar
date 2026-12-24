@@ -36,7 +36,9 @@ cfg = {
   print_dates = true,      -- should dates be printed in every square?
   start_year = 2013,       -- year of first row
   num_years = 25,          -- how many years (rows)
-  month_labels = true,     -- true: month names across the top; false: week numbers
+  -- Header rows across the top, chosen independently (months above weeks)
+  month_labels = true,     -- month names
+  week_labels = true,      -- week numbers
 
   -- Font preview: weeks to shift per row so a top-left crop cycles months.
   -- 0 = real calendar. 4 ~ 1 month/row. 8 ~ 2 months/row.
@@ -103,7 +105,8 @@ for _, f in ipairs(fonts.heading) do
   tex.print(fonts.declare("heading", f, fonts.label("heading", f)))
 
   gridlib.draw_grid{
-    top_labels = gridlib.number_range(1, WEEKS),
+    num_cols = WEEKS,
+    top_labels = c.week_labels and gridlib.number_range(1, WEEKS) or nil,
     left_labels = gridlib.number_range(c.start_year, c.num_years),
     cell_content = c.print_dates and cell_content or nil,
     label_font = c.label_font,
@@ -123,7 +126,8 @@ for _, f in ipairs(fonts.date) do
   tex.print(fonts.declare("date", f, fonts.label("date", f)))
 
   gridlib.draw_grid{
-    top_labels = gridlib.number_range(1, WEEKS),
+    num_cols = WEEKS,
+    top_labels = c.week_labels and gridlib.number_range(1, WEEKS) or nil,
     left_labels = gridlib.number_range(c.start_year, c.num_years),
     cell_content = c.print_dates and cell_content or nil,
     label_font = c.label_font,
