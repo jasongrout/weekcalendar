@@ -50,6 +50,8 @@ local function parse_grid_options(options)
   opts.num_rows = options.num_rows or (opts.left_labels and #opts.left_labels)
   assert(opts.num_cols, "draw_grid: num_cols or top_labels required")
   assert(opts.num_rows, "draw_grid: num_rows or left_labels required")
+  -- Columns actually drawn in each row, at most num_cols
+  opts.row_num_cols = options.row_num_cols or function() return opts.num_cols end
 
   -- Grid size: explicit, or the text area set by the geometry package
   -- minus a small buffer
@@ -103,8 +105,9 @@ local function draw_top_labels(labels, opts, row_top)
 end
 
 -- Internal helper: draw horizontal separator lines between row groups
--- Draws a line in the gap after every `interval` rows, starting from `start_row`
-local function draw_row_separators(opts, num_rows, cell_height, row_width, box_area_height)
+-- Draws a line in the gap after every `interval` rows, starting from `start_row`,
+-- as wide as the longer of the two rows it separates
+local function draw_row_separators(opts, num_rows, cell_width, cell_height, box_area_height)
   if opts.row_separator_interval <= 0 then return end
 
   -- Draw separator after rows: start_row, start_row + interval, start_row + 2*interval, ...
@@ -113,6 +116,7 @@ local function draw_row_separators(opts, num_rows, cell_height, row_width, box_a
     -- Y position is in the middle of the gap after this row
     local row_bottom = box_area_height - row * (cell_height + opts.gap)
     local sep_y = row_bottom + opts.gap / 2
+    local row_width = math.max(opts.row_num_cols(row), opts.row_num_cols(row + 1)) * cell_width
 
     tex.print(string.format([=[\draw[line width=%.1fpt, line cap=rect] (%.4f, %.4f) -- (%.4f, %.4f);]=],
       opts.row_separator_width, opts.left_margin, sep_y, opts.left_margin + row_width, sep_y))
@@ -155,6 +159,9 @@ end
 --   left_labels: array of strings for row headers (optional)
 --   num_cols: number of columns (default: #top_labels)
 --   num_rows: number of rows (default: #left_labels)
+--   row_num_cols: function(row) returning how many columns to draw in that row,
+--     at most num_cols; a shorter row ends early, leaving the rest of the row
+--     blank (default: num_cols for every row)
 --   label_font: TeX font command for row/column labels (default: \Huge\bfseries)
 --   left_margin: width in inches for left label column (default: 1.0)
 --   header_height: height in inches of each top label row (default: 0.4);
@@ -216,24 +223,25 @@ function gridlib.draw_grid(options)
   -- Draw the grid, one row at a time: one rectangle for the whole row,
   -- with internal column dividers
   for row = 1, num_rows do
+    local row_cols = opts.row_num_cols(row)
     local row_y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height
 
     tex.print(string.format([=[\draw[line width=%.1fpt] (%.4f, %.4f) rectangle (%.4f, %.4f);]=],
-      opts.line_width, opts.left_margin, row_y, opts.left_margin + box_area_width, row_y + cell_height))
+      opts.line_width, opts.left_margin, row_y, opts.left_margin + row_cols * cell_width, row_y + cell_height))
 
-    for col = 2, num_cols do
+    for col = 2, row_cols do
       local divider_x = opts.left_margin + (col - 1) * cell_width
       tex.print(string.format([=[\draw[%s] (%.4f, %.4f) -- (%.4f, %.4f);]=],
         opts.divider_style, divider_x, row_y, divider_x, row_y + cell_height))
     end
 
-    for col = 1, num_cols do
+    for col = 1, row_cols do
       draw_cell_content(opts, row, col, opts.left_margin + (col - 1) * cell_width, row_y, cell_height)
     end
   end
 
   -- Draw row separator lines
-  draw_row_separators(opts, num_rows, cell_height, box_area_width, box_area_height)
+  draw_row_separators(opts, num_rows, cell_width, cell_height, box_area_height)
 
   -- Pin the bounding box to the nominal grid size so sub-point overshoot
   -- (glyph ascenders, line caps) can't grow the picture past the text area

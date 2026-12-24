@@ -132,6 +132,16 @@ emit("I no top labels, default header height", gridlib.draw_grid{
   left_labels = {"1", "2", "3"},
 })
 
+-- Separators fall after rows 1 (short/long), 2 (long/short), 3 (short/short)
+emit("J rows of differing lengths", gridlib.draw_grid{
+  width = 12, height = 9,
+  top_labels = {"A", "B", "C", "D"},
+  left_labels = {"1", "2", "3", "4"},
+  row_num_cols = function(row) return row == 2 and 4 or 3 end,
+  cell_content = content_fn,
+  row_separator_interval = 1,
+})
+
 local got = table.concat(lines, "\n") .. "\n"
 
 if arg[1] == "update" then
