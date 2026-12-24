@@ -66,15 +66,17 @@ local function parse_grid_options(options)
   return opts
 end
 
--- Internal helper: draw row labels on the left side
+-- Internal helper: draw row labels on the left side, right-aligned with a
+-- 1/3 em gap before the grid. The em is that of label_font, so the gap scales
+-- with the label size but doesn't depend on how wide the font's digits are.
+-- (A kern, because TikZ strips a trailing \hspace from node text.)
 local function draw_row_labels(opts, cell_height, box_area_height)
   local left_labels = opts.left_labels
   if not left_labels or opts.left_margin <= 0 then return end
   for row = 1, #left_labels do
-    local x = opts.left_margin / 2
     local y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height / 2
-    tex.print(string.format([=[\node[font=%s] at (%.4f, %.4f) {%s};]=],
-      opts.label_font, x, y, left_labels[row]))
+    tex.print(string.format([=[\node[font=%s, anchor=east, inner sep=0pt] at (%.4f, %.4f) {%s\kern.3333em};]=],
+      opts.label_font, opts.left_margin, y, left_labels[row]))
   end
 end
 
@@ -163,7 +165,9 @@ end
 --     at most num_cols; a shorter row ends early, leaving the rest of the row
 --     blank (default: num_cols for every row)
 --   label_font: TeX font command for row/column labels (default: \Huge\bfseries)
---   left_margin: width in inches for left label column (default: 1.0)
+--   left_margin: width in inches for left label column (default: 1.0); labels are
+--     right-aligned 1/3 em (of label_font) from the grid, and wider ones extend
+--     past the column's left edge
 --   header_height: height in inches of each top label row (default: 0.4);
 --     no space is reserved when there are no top labels
 --   gap: gap between rows in inches (default: 0.06)
