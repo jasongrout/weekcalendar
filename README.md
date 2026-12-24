@@ -135,7 +135,7 @@ The calendars use `gridlib.lua`, which provides one grid drawing function, `draw
 | `num_cols`, `num_rows` | `#top_labels`, `#left_labels` | Grid dimensions (needed only without the corresponding labels) |
 | `row_num_cols` | `num_cols` for every row | Function `(row)` returning how many columns to draw in that row, at most `num_cols`; shorter rows end early |
 | `label_font` | `\Huge\bfseries` | Font for row and column labels |
-| `left_margin` | 1.0 | Width in inches for left label column |
+| `left_margin` | 1.0 | Width in inches for left label column; labels are right-aligned 1/3 em (of `label_font`) from the grid, and wider ones extend past the column's left edge |
 | `header_height` | 0.4 | Height in inches of each top label row (no space is reserved without top labels) |
 | `gap` | 0.06 | Gap between rows in inches |
 | `line_width` | 1.2 | Box border thickness in points |
