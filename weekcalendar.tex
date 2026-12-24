@@ -16,6 +16,10 @@ cfg = {
   month_labels = true,     -- month names
   week_labels = true,      -- week numbers
 
+  -- Years with 53 ISO weeks: true reserves a 53rd column and extends only
+  -- those rows into it; false draws 52 columns and marks week 52 with a *
+  show_week_53 = false,
+
   -- Font preview: weeks to shift per row so a top-left crop cycles months.
   -- 0 = real calendar. 4 ~ 1 month/row. 8 ~ 2 months/row.
   preview_shift = 0,
@@ -42,7 +46,13 @@ local gridlib = require("gridlib")
 local datelib = require("datelib")
 
 local c = cfg -- shorthand
-local WEEKS = 52  -- columns; the occasional ISO week 53 is marked, not drawn
+local NUM_COLS = c.show_week_53 and 53 or 52
+
+-- Number of week squares drawn in the given row
+local function row_weeks(row)
+  local year = c.start_year + row - 1
+  return (c.show_week_53 and datelib.has_53_weeks(year)) and 53 or 52
+end
 
 local function month_label_positions()
   -- Position of each month name along the top, in fractional week-column
@@ -71,19 +81,20 @@ local function cell_content(row, col)
 
   local week = col
   if c.preview_shift ~= 0 then
-    week = ((col - 1 + (row - 1) * c.preview_shift) % WEEKS) + 1
+    week = ((col - 1 + (row - 1) * c.preview_shift) % row_weeks(row)) + 1
   end
 
   local date_text = datelib.format_week_range(datelib.iso_week_start(year, week))
-  if week == WEEKS and datelib.has_53_weeks(year) then
+  if week == 52 and not c.show_week_53 and datelib.has_53_weeks(year) then
     date_text = date_text .. [[\textsuperscript{*}]]
   end
   return string.format([[{%s %s}]], c.date_font, date_text)
 end
 
 gridlib.draw_grid{
-  num_cols = WEEKS,
-  top_labels = c.week_labels and gridlib.number_range(1, WEEKS) or nil,
+  num_cols = NUM_COLS,
+  row_num_cols = row_weeks,
+  top_labels = c.week_labels and gridlib.number_range(1, NUM_COLS) or nil,
   left_labels = gridlib.number_range(c.start_year, c.num_years),
   cell_content = c.print_dates and cell_content or nil,
   label_font = c.label_font,

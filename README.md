@@ -12,13 +12,17 @@ Install [TeX Live](https://tug.org/texlive/) with LuaLaTeX support.
 
 ## Week Calendar
 
-Generate a calendar with one row per year, showing 52 weeks as columns with date ranges in each cell.
+Generate a calendar with one row per year, showing weeks as columns with date ranges in each cell.
 
-Since a year is actually a little more than 52 seven-day weeks, some years have
-a 53rd ISO 8601 week that is not printed on the calendar. A year has a 53rd week
-when the last day of week 52 is Dec 26 or Dec 27. Enjoy the extra week not on
-the calendar every few years.
+Since a year is actually a little more than 52 seven-day weeks, some years
+(such as 2026) have a 53rd ISO 8601 week. A year has a 53rd week when the last
+day of week 52 is Dec 26 or Dec 27. The `show_week_53` setting chooses how those
+years are drawn:
 
+- `true`: the rows of 53-week years extend one square past the others. Space for
+  the 53rd column is always reserved, so every square is about 2% narrower.
+- `false`: every row has 52 squares, and week 52 of a 53-week year is marked with
+  a `*`. Enjoy the extra week not on the calendar every few years.
 
 ```
 lualatex weekcalendar.tex
@@ -38,6 +42,7 @@ cfg = {
   num_years = 25,          -- how many years (rows)
   month_labels = true,     -- header row of month names
   week_labels = true,      -- header row of week numbers
+  show_week_53 = false,    -- draw a 53rd square in years with 53 ISO weeks
   preview_shift = 0,       -- shift weeks per row so a top-left test crop cycles months
   date_font = [[\small\bfseries\datefont]],          -- font for dates in each box
   label_font = [[\Huge\bfseries\headingfont]],       -- font for year and header labels
@@ -128,6 +133,7 @@ The calendars use `gridlib.lua`, which provides one grid drawing function, `draw
 | `top_labels` | nil | Array of strings for column headers |
 | `left_labels` | nil | Array of strings for row headers |
 | `num_cols`, `num_rows` | `#top_labels`, `#left_labels` | Grid dimensions (needed only without the corresponding labels) |
+| `row_num_cols` | `num_cols` for every row | Function `(row)` returning how many columns to draw in that row, at most `num_cols`; shorter rows end early |
 | `label_font` | `\Huge\bfseries` | Font for row and column labels |
 | `left_margin` | 1.0 | Width in inches for left label column |
 | `header_height` | 0.4 | Height in inches of each top label row (no space is reserved without top labels) |
