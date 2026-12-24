@@ -103,7 +103,7 @@ emit("F daycalendar-like", gridlib.draw_grid{
   num_rows = 15,
   cell_content = content_fn,
   label_font = [[\bfseries]],
-  left_margin = 0,
+  left_label_width = 0,
   content_position = "top",
   line_width = 0.4,
   gap = 0.02,
@@ -115,7 +115,7 @@ emit("G weekcalendar-6-like (no labels)", gridlib.draw_grid{
   num_cols = 6,
   num_rows = 13,
   cell_content = content_fn,
-  left_margin = 0,
+  left_label_width = 0,
   header_height = 0,
 })
 

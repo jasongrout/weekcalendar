@@ -27,7 +27,7 @@ local function parse_grid_options(options)
     -- Font sizes: \tiny \scriptsize \footnotesize \small \normalsize
     -- \large \Large \LARGE \huge \Huge
     label_font = options.label_font or [[\Huge\bfseries]],
-    left_margin = options.left_margin or 1.0,
+    left_label_width = options.left_label_width or 1.0,
     header_height = options.header_height or 0.4,
     gap = options.gap or 0.06,
     line_width = options.line_width or 1.2,
@@ -72,11 +72,11 @@ end
 -- (A kern, because TikZ strips a trailing \hspace from node text.)
 local function draw_row_labels(opts, cell_height, box_area_height)
   local left_labels = opts.left_labels
-  if not left_labels or opts.left_margin <= 0 then return end
+  if not left_labels or opts.left_label_width <= 0 then return end
   for row = 1, #left_labels do
     local y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height / 2
     tex.print(string.format([=[\node[font=%s, anchor=east, inner sep=0pt] at (%.4f, %.4f) {%s\kern.3333em};]=],
-      opts.label_font, opts.left_margin, y, left_labels[row]))
+      opts.label_font, opts.left_label_width, y, left_labels[row]))
   end
 end
 
@@ -121,7 +121,7 @@ local function draw_row_separators(opts, num_rows, cell_width, cell_height, box_
     local row_width = math.max(opts.row_num_cols(row), opts.row_num_cols(row + 1)) * cell_width
 
     tex.print(string.format([=[\draw[line width=%.1fpt, line cap=rect] (%.4f, %.4f) -- (%.4f, %.4f);]=],
-      opts.row_separator_width, opts.left_margin, sep_y, opts.left_margin + row_width, sep_y))
+      opts.row_separator_width, opts.left_label_width, sep_y, opts.left_label_width + row_width, sep_y))
   end
 end
 
@@ -165,9 +165,9 @@ end
 --     at most num_cols; a shorter row ends early, leaving the rest of the row
 --     blank (default: num_cols for every row)
 --   label_font: TeX font command for row/column labels (default: \Huge\bfseries)
---   left_margin: width in inches for left label column (default: 1.0); labels are
---     right-aligned 1/3 em (of label_font) from the grid, and wider ones extend
---     past the column's left edge
+--   left_label_width: width in inches of the left label column, inside the page
+--     margin (default: 1.0); labels are right-aligned 1/3 em (of label_font)
+--     from the grid, and wider ones extend past the column's left edge
 --   header_height: height in inches of each top label row (default: 0.4);
 --     no space is reserved when there are no top labels
 --   gap: gap between rows in inches (default: 0.06)
@@ -189,7 +189,7 @@ function gridlib.draw_grid(options)
   local width, height = opts.width, opts.height
 
   -- Calculate cell dimensions
-  local box_area_width = width - opts.left_margin
+  local box_area_width = width - opts.left_label_width
   local num_header_rows = (opts.top_positioned_labels and 1 or 0) + (opts.top_labels and 1 or 0)
   local box_area_height = height - num_header_rows * opts.header_height
 
@@ -208,7 +208,7 @@ function gridlib.draw_grid(options)
   if opts.top_positioned_labels then
     local labels = {}
     for i, label in ipairs(opts.top_positioned_labels) do
-      labels[i] = { x = opts.left_margin + label.pos * cell_width, text = label.text }
+      labels[i] = { x = opts.left_label_width + label.pos * cell_width, text = label.text }
     end
     draw_top_labels(labels, opts, row_top)
     row_top = row_top - opts.header_height
@@ -216,7 +216,7 @@ function gridlib.draw_grid(options)
   if opts.top_labels then
     local labels = {}
     for col = 1, #opts.top_labels do
-      labels[col] = { x = opts.left_margin + (col - 1) * cell_width + cell_width / 2, text = opts.top_labels[col] }
+      labels[col] = { x = opts.left_label_width + (col - 1) * cell_width + cell_width / 2, text = opts.top_labels[col] }
     end
     draw_top_labels(labels, opts, row_top)
   end
@@ -231,16 +231,16 @@ function gridlib.draw_grid(options)
     local row_y = box_area_height - (row - 1) * (cell_height + opts.gap) - cell_height
 
     tex.print(string.format([=[\draw[line width=%.1fpt] (%.4f, %.4f) rectangle (%.4f, %.4f);]=],
-      opts.line_width, opts.left_margin, row_y, opts.left_margin + row_cols * cell_width, row_y + cell_height))
+      opts.line_width, opts.left_label_width, row_y, opts.left_label_width + row_cols * cell_width, row_y + cell_height))
 
     for col = 2, row_cols do
-      local divider_x = opts.left_margin + (col - 1) * cell_width
+      local divider_x = opts.left_label_width + (col - 1) * cell_width
       tex.print(string.format([=[\draw[%s] (%.4f, %.4f) -- (%.4f, %.4f);]=],
         opts.divider_style, divider_x, row_y, divider_x, row_y + cell_height))
     end
 
     for col = 1, row_cols do
-      draw_cell_content(opts, row, col, opts.left_margin + (col - 1) * cell_width, row_y, cell_height)
+      draw_cell_content(opts, row, col, opts.left_label_width + (col - 1) * cell_width, row_y, cell_height)
     end
   end
 

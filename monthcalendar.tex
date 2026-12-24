@@ -49,7 +49,7 @@ for page = 0, cfg.num_pages - 1 do
     label_font = cfg.label_font,
     -- Grow the label areas with the font so the labels keep the same space
     -- to the grid that gridlib's defaults (1.0in, 0.4in) give at \Huge
-    left_margin = 1.0 * cfg.label_size / 24.88,
+    left_label_width = 1.0 * cfg.label_size / 24.88,
     header_height = 0.4 * cfg.label_size / 24.88,
     row_separator_interval = 5,
     row_separator_start = 5 - first_year % 5,  -- separator above first year divisible by 5
