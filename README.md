@@ -36,15 +36,19 @@ cfg = {
   print_dates = true,      -- show date ranges in every square
   start_year = 2000,       -- year of first row
   num_years = 25,          -- how many years (rows)
-  month_labels = true,     -- true: month names across the top; false: week numbers
+  month_labels = true,     -- header row of month names
+  week_labels = true,      -- header row of week numbers
   preview_shift = 0,       -- shift weeks per row so a top-left test crop cycles months
   date_font = [[\small\bfseries\datefont]],          -- font for dates in each box
   label_font = [[\Huge\bfseries\headingfont]],       -- font for year and header labels
 }
 ```
 
-With `month_labels = true`, the header shows month names instead of week
-numbers, with each name centered over the weeks that make up that month. The
+`month_labels` and `week_labels` each turn a header row on or off
+independently; with both on, the months are above the week numbers. Each
+header row takes 0.4 inches of height from the grid.
+
+Each month name is centered over the weeks that make up that month. The
 positions are approximate: a month's middle day of year, converted to weeks.
 Actual ISO week boundaries shift by a day or two from year to year, so a
 single header row can only ever be roughly aligned for all rows.
@@ -123,15 +127,15 @@ The calendars use `gridlib.lua`, which provides one grid drawing function, `draw
 | `width`, `height` | text area − 2pt | Total grid size in inches |
 | `top_labels` | nil | Array of strings for column headers |
 | `left_labels` | nil | Array of strings for row headers |
-| `num_cols`, `num_rows` | `#top_labels`, `#left_labels` | Grid dimensions (needed only without labels) |
+| `num_cols`, `num_rows` | `#top_labels`, `#left_labels` | Grid dimensions (needed only without the corresponding labels) |
 | `label_font` | `\Huge\bfseries` | Font for row and column labels |
 | `left_margin` | 1.0 | Width in inches for left label column |
-| `header_height` | 0.4 | Height in inches for top label row |
+| `header_height` | 0.4 | Height in inches of each top label row (no space is reserved without top labels) |
 | `gap` | 0.06 | Gap between rows in inches |
 | `line_width` | 1.2 | Box border thickness in points |
 | `divider_style` | `dotted` | TikZ style for internal column dividers |
 | `cell_content` | nil | Function `(row, col)` returning TeX string for cell content |
-| `top_positioned_labels` | nil | Array of `{pos, text}` drawn along the top instead of the per-column labels; `pos` is in fractional column units from the left edge of column 1 |
+| `top_positioned_labels` | nil | Array of `{pos, text}` drawn along the top, in their own row above `top_labels` when both are given; `pos` is in fractional column units from the left edge of column 1 |
 | `row_separator_interval` | 0 | Draw heavy line every N rows (0 to disable) |
 | `row_separator_start` | 1 | Row after which the first separator appears (the year calendars calculate this to align with years divisible by 5) |
 | `row_separator_width` | line_width | Line width for separators in points |
