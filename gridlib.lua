@@ -80,7 +80,8 @@ end
 -- bottom of the header area.
 local top_label_baseline_fraction = 0.38
 
--- Distance (inches) from the top of the grid down to the top-label baseline.
+-- Distance (inches) from the top of the grid down to the baseline of the
+-- first top-label row.
 -- Exposed so callers can align elements outside the grid (e.g. a page title)
 -- with the header labels.
 function gridlib.top_label_baseline_drop(header_height)
@@ -89,11 +90,12 @@ end
 
 -- Internal helper: draw labels along the top at the given x positions
 -- labels: array of {x = <inches from the picture's left edge>, text = <string>}
-local function draw_top_labels(labels, opts, height)
+-- row_top: y coordinate of the top of this label row
+local function draw_top_labels(labels, opts, row_top)
   if opts.header_height <= 0 then return end
   -- Anchor on a shared baseline (rather than centering each node) so labels
   -- with descenders don't hang lower than the rest and crowd the grid.
-  local y = height - opts.header_height + top_label_baseline_fraction * opts.header_height
+  local y = row_top - opts.header_height + top_label_baseline_fraction * opts.header_height
   for i = 1, #labels do
     tex.print(string.format([=[\node[font=%s, anchor=base, inner sep=0pt] at (%.4f, %.4f) {%s};]=],
       opts.label_font, labels[i].x, y, labels[i].text))
@@ -149,13 +151,14 @@ end
 -- All settings are passed in a single options table:
 --   width, height: total grid size in inches
 --     (default: the text area set by the geometry package, minus a 2pt buffer)
---   top_labels: array of strings for column headers (optional)
+--   top_labels: array of strings for column headers, one centered over each column (optional)
 --   left_labels: array of strings for row headers (optional)
 --   num_cols: number of columns (default: #top_labels)
 --   num_rows: number of rows (default: #left_labels)
 --   label_font: TeX font command for row/column labels (default: \Huge\bfseries)
 --   left_margin: width in inches for left label column (default: 1.0)
---   header_height: height in inches for top label row (default: 0.4)
+--   header_height: height in inches of each top label row (default: 0.4);
+--     no space is reserved when there are no top labels
 --   gap: gap between rows in inches (default: 0.06)
 --   line_width: box border thickness in points (default: 1.2)
 --   divider_style: TikZ style for internal column dividers
@@ -163,8 +166,9 @@ end
 --     the style already sets a line width)
 --   cell_content: function(row, col) returning TeX string for cell content (default: nil)
 --   content_position: anchor cell content at the "bottom" or "top" of the cell (default: "bottom")
---   top_positioned_labels: array of {pos, text} drawn along the top instead of top_labels;
---     pos is in fractional column units from the left edge of column 1 (default: nil)
+--   top_positioned_labels: array of {pos, text} drawn along the top, in their own
+--     row above top_labels when both are given; pos is in fractional column units
+--     from the left edge of column 1 (default: nil)
 --   row_separator_interval: draw horizontal line every N rows (0 to disable, default: 0)
 --   row_separator_start: row to start counting from for separators (default: 1)
 --   row_separator_width: line width for separators in points (default: line_width)
@@ -175,7 +179,8 @@ function gridlib.draw_grid(options)
 
   -- Calculate cell dimensions
   local box_area_width = width - opts.left_margin
-  local box_area_height = height - opts.header_height
+  local num_header_rows = (opts.top_positioned_labels and 1 or 0) + (opts.top_labels and 1 or 0)
+  local box_area_height = height - num_header_rows * opts.header_height
 
   local cell_width = box_area_width / num_cols
   local cell_height = (box_area_height - (num_rows - 1) * opts.gap) / num_rows
@@ -186,19 +191,24 @@ function gridlib.draw_grid(options)
   -- Start TikZ picture
   tex.print([=[\noindent\begin{tikzpicture}[x=1in, y=1in]]=])
 
-  -- Draw column labels (top): either at explicit fractional-column positions,
-  -- or centered over each column
-  local labels = {}
+  -- Draw column labels (top): a row at explicit fractional-column positions,
+  -- then a row centered over each column; either or both may be absent
+  local row_top = height
   if opts.top_positioned_labels then
+    local labels = {}
     for i, label in ipairs(opts.top_positioned_labels) do
       labels[i] = { x = opts.left_margin + label.pos * cell_width, text = label.text }
     end
-  elseif opts.top_labels then
+    draw_top_labels(labels, opts, row_top)
+    row_top = row_top - opts.header_height
+  end
+  if opts.top_labels then
+    local labels = {}
     for col = 1, #opts.top_labels do
       labels[col] = { x = opts.left_margin + (col - 1) * cell_width + cell_width / 2, text = opts.top_labels[col] }
     end
+    draw_top_labels(labels, opts, row_top)
   end
-  draw_top_labels(labels, opts, height)
 
   -- Draw row labels (left)
   draw_row_labels(opts, cell_height, box_area_height)

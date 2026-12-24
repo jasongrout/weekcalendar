@@ -71,7 +71,7 @@ emit("B full options, content at top", gridlib.draw_grid{
 
 emit("C positioned top labels", gridlib.draw_grid{
   width = 12, height = 9,
-  top_labels = {"A", "B", "C", "D"},
+  num_cols = 4,
   left_labels = {"1", "2", "3"},
   top_positioned_labels = {{pos = 0.5, text = "X"}, {pos = 2.25, text = "Y"}},
   row_separator_interval = 2,
@@ -79,7 +79,7 @@ emit("C positioned top labels", gridlib.draw_grid{
 
 emit("D weekcalendar-like", gridlib.draw_grid{
   width = 58.372, height = 34.372,
-  top_labels = gridlib.number_range(1, 52),
+  num_cols = 52,
   left_labels = gridlib.number_range(2025, 25),
   cell_content = content_fn,
   label_font = [[\Huge\bfseries\headingfont]],
@@ -117,6 +117,19 @@ emit("G weekcalendar-6-like (no labels)", gridlib.draw_grid{
   cell_content = content_fn,
   left_margin = 0,
   header_height = 0,
+})
+
+emit("H positioned labels above column labels", gridlib.draw_grid{
+  width = 12, height = 9,
+  top_labels = {"A", "B", "C", "D"},
+  left_labels = {"1", "2", "3"},
+  top_positioned_labels = {{pos = 0.5, text = "X"}, {pos = 2.25, text = "Y"}},
+})
+
+emit("I no top labels, default header height", gridlib.draw_grid{
+  width = 12, height = 9,
+  num_cols = 4,
+  left_labels = {"1", "2", "3"},
 })
 
 local got = table.concat(lines, "\n") .. "\n"
