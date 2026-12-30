@@ -182,8 +182,8 @@ measurements, and names the pairing in use:
 
 ```lua
 fontcandidates.selected = {
-  heading = "Source Sans 3 (ss04)",
-  date    = "PT Sans Caption",
+  heading = "MLModern",
+  date    = "MLModern",
 }
 ```
 
@@ -200,6 +200,11 @@ dates, for a single-font calendar. Uncommented candidates are also what the
 samplers render, so to try a retired font, uncomment it first. The
 commented-out eso-pic block in `weekcalendar.tex` overlays the active font
 names on the page, for labeling test prints.
+
+[MLModern](https://ctan.org/pkg/mlmodern) is distributed only as Type 1 fonts,
+which `fontspec` cannot load, so its entry names a LaTeX font family (`nfss`)
+rather than a font file. It is in TeX Live's `collection-fontsextra`; on a
+smaller installation, run `tlmgr install mlmodern`.
 
 To compare candidates, `datefontsampler.tex` sets one specimen line per font
 on a letter-size page, and `fontsampler.tex` renders a full calendar page per

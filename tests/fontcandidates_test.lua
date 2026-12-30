@@ -37,7 +37,8 @@ for _, role in ipairs({"heading", "date"}) do
     check(type(f.name) == "string" and f.name ~= "", role .. " candidate without a name")
     check(not seen[f.name], role .. ' name "' .. tostring(f.name) .. '" is not unique')
     seen[f.name] = true
-    check(f.file or f.path, role .. ' "' .. tostring(f.name) .. '" has neither file nor path')
+    check(f.file or f.path or f.nfss,
+      role .. ' "' .. tostring(f.name) .. '" has no file, path or nfss family')
     -- "(current)" is added by label() from `selected`; a hand-written one goes stale.
     check(not f.name:find("(current)", 1, true),
       role .. ' "' .. f.name .. '" hard-codes "(current)"')
@@ -107,6 +108,22 @@ check(fc.declare("date", fc.find("date", "Source Sans 3 (ss04)")) ==
   [=[FontFace={mb}{n}{SourceSans3-Medium.otf},FontFace={sb}{n}{SourceSans3-Semibold.otf}]]=] ..
   [=[\def\datefontname{Source Sans 3 (ss04)}]=],
   "a heading font declared as the date font")
+
+-- A Type 1 font goes through NFSS instead of fontspec: load the family, add
+-- the extra series in a fixed order, make the en dash work in T1, and define
+-- the command. The heading role's fontspec features do not apply.
+local mlmodern_setup =
+  [[{\fontseries{m}\fontencoding{T1}\fontfamily{mlmr}\selectfont}]] ..
+  [[\DeclareFontShape{T1}{mlmr}{b}{n}{<->ssub*mlmr/bx/n}{}]] ..
+  [[\DeclareFontShape{T1}{mlmr}{mb}{n}{<->ssub*mlmr/m/n}{}]] ..
+  [[\DeclareFontShape{T1}{mlmr}{sb}{n}{<->ec-mlmb10}{}]] ..
+  [[\catcode"2013=13 \protected\def–{\textendash}]]
+for _, role in ipairs({"heading", "date"}) do
+  check(fc.declare(role, fc.find(role, "MLModern")) == mlmodern_setup ..
+    [[\protected\def\]] .. role .. [[font{\fontencoding{T1}\fontfamily{mlmr}\selectfont}]] ..
+    [[\def\]] .. role .. [[fontname{MLModern}]],
+    "declare " .. role .. " selects a Type 1 font through NFSS")
+end
 
 -- === select ===
 

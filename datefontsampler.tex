@@ -63,8 +63,7 @@ local range = "Jul 27\u{2013}Aug 16"
 local function rows(role)
   local extra = role == "heading" and fonts.heading_features or nil
   for _, f in ipairs(fonts[role]) do
-    local file, options = fonts.resolve(f, extra)
-    tex.print(string.format([=[\setfontfamily\sampfont{%s}[%s]]=], file, options))
+    tex.print(fonts.define("sampfont", f, extra))
     -- Kept on one TeX line: tex.print does not split embedded newlines into
     -- separate input lines, so a trailing % would comment out the rest.
     tex.print(string.format(

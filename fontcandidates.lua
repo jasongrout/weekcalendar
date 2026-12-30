@@ -15,6 +15,9 @@
 -- NewFonts/<path>/<stem>-Regular.ttf and <stem>-Bold.ttf (or <stem>-<bold>),
 -- with stem defaulting to the name without spaces. Entries with a `file`
 -- give the family name or filename and the fontspec options directly.
+-- Entries with an `nfss` family are Type 1 fonts, which fontspec cannot load;
+-- they are selected through LaTeX's own font tables in the T1 encoding, with
+-- `shapes` listing any extra series to declare (see fontcandidates.define).
 -- Names reach TeX verbatim, so "&" has to arrive escaped.
 
 local fontcandidates = {}
@@ -24,9 +27,11 @@ local fontcandidates = {}
 -- Names must match an uncommented entry below exactly (for the date role,
 -- in either list); an unknown name stops the TeX run with the valid ones.
 fontcandidates.selected = {
-  heading = "Source Sans 3 (ss04)",
+  heading = "MLModern",
+  -- heading = "Source Sans 3 (ss04)",
   -- heading = "Noto Sans",
-  date    = "Source Sans 3 (ss04)"
+  date    = "MLModern",
+  -- date    = "Source Sans 3 (ss04)",
 }
 
 -- === Measurements ===
@@ -84,6 +89,7 @@ fontcandidates.selected = {
 --   Figtree                      0.500   0.700  0.714     0.641  0.558    no
 --   Libre Franklin               0.530   0.742  0.714     0.688  0.584    no
 --   Quattrocento Sans            0.460   0.660  0.697     0.649  0.545    no
+--   MLModern                     0.431   0.689  0.625     0.500  0.556   yes
 
 -- === Heading fonts for the grid labels (years, week numbers, month names) ===
 fontcandidates.heading = {
@@ -160,6 +166,18 @@ fontcandidates.heading = {
   --  options = "BoldFont=SourceSans3-Bold.otf,RawFeature={+ss03}"}, no fancy g
   -- Spinnaker ships only a Regular, so bold headings fall back to the same weight.
   -- {name = "Spinnaker", path = "Spinnaker", bold = "Regular"},
+  -- MLModern: Latin Modern (Computer Modern) with heavier strokes, so the
+  -- hairlines hold up in print. TeX Live has it only as Type 1 fonts, with
+  -- optical sizes from 5 to 17pt that the family picks by itself. Its figures
+  -- are lining and tabular. The series are mapped to match the calendars'
+  -- font settings: mb (used for the dates) is the regular weight, since there
+  -- is no medium; sb is the non-extended demi; and b is bold extended, the
+  -- same bold that mlmodern.sty uses. For the sans, use family mlmss.
+  {name = "MLModern", nfss = "mlmr", shapes = {
+     mb = "<->ssub*mlmr/m/n",
+     sb = "<->ec-mlmb10",
+     b  = "<->ssub*mlmr/bx/n",
+  }},
   -- {name = "Ubuntu Sans Mono", path = "Ubuntu_Sans_Mono/static", stem = "UbuntuSansMono"}, -- just slightly playful, though has a good 2, 6, 7
 }
 
@@ -404,6 +422,32 @@ function fontcandidates.resolve(f, extra)
   return file, options
 end
 
+-- TeX code that (re)defines the font command \<macro> to select candidate f,
+-- with `extra` fontspec options as in resolve (Type 1 fonts have none).
+--
+-- For an `nfss` entry, selecting the font once in a group loads its .fd file,
+-- which has to happen before more shapes can be declared. The T1 encoding has
+-- no character at U+2013, so the en dash in the date ranges is also made an
+-- active character for \textendash, which works in every encoding.
+function fontcandidates.define(macro, f, extra)
+  if not f.nfss then
+    local file, options = fontcandidates.resolve(f, extra)
+    return string.format([=[\setfontfamily\%s{%s}[%s]]=], macro, file, options or "")
+  end
+  local switch = string.format([[\fontencoding{T1}\fontfamily{%s}\selectfont]], f.nfss)
+  local code = {string.format([[{\fontseries{m}%s}]], switch)}
+  local series = {}
+  for s in pairs(f.shapes or {}) do series[#series + 1] = s end
+  table.sort(series)
+  for _, s in ipairs(series) do
+    code[#code + 1] = string.format([[\DeclareFontShape{T1}{%s}{%s}{n}{%s}{}]],
+      f.nfss, s, f.shapes[s])
+  end
+  code[#code + 1] = [[\catcode"2013=13 \protected\def–{\textendash}]]
+  code[#code + 1] = string.format([[\protected\def\%s{%s}]], macro, switch)
+  return table.concat(code)
+end
+
 local ROLES = {"heading", "date"}
 
 -- Which lists each role may pick from, in search order. Any heading font
@@ -435,10 +479,9 @@ end
 -- The heading role gets heading_features. `label` sets \<role>fontname,
 -- defaulting to the candidate's name.
 function fontcandidates.declare(role, f, label)
-  local file, options = fontcandidates.resolve(f,
-    role == "heading" and fontcandidates.heading_features or nil)
-  return string.format([=[\setfontfamily\%sfont{%s}[%s]\def\%sfontname{%s}]=],
-    role, file, options or "", role, label or f.name)
+  return fontcandidates.define(role .. "font", f,
+      role == "heading" and fontcandidates.heading_features or nil)
+    .. string.format([[\def\%sfontname{%s}]], role, label or f.name)
 end
 
 -- TeX code defining both calendar fonts: the `selected` pairing, with any
